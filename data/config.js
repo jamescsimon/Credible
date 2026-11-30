@@ -15,6 +15,9 @@ window.Credible = {
 
     // Page proxies. Most news sites refuse to be shown in an iframe; a proxy lets them load and records links the player clicks
     // inside them. If no proxy is reachable the browser falls back to loading pages directly (sites that block framing stay blank).
+    // Sites loaded without the proxy, e.g. ones whose bot check only works in an ordinary browser visit. Clicks inside
+    // them are not recorded, and a site that forbids embedding will stay blank.
+    directSites: ['vtforeignpolicy.com'],
     localProxyUrl: 'http://localhost:8787',   // used only when the game is opened from localhost (node proxy/server.js)
     proxyUrl: 'https://credible.swaggysimon24.workers.dev'   // hosted proxy for GitHub Pages etc.: your Cloudflare Worker, e.g. 'https://credible.YOURNAME.workers.dev'
   }

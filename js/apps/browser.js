@@ -25,7 +25,14 @@
   var PROXY = ((onLocal ? (C.config.localProxyUrl || C.config.proxyUrl) : C.config.proxyUrl) || '').replace(/\/+$/, '');
   var proxyOn = false, ready = !PROXY, expect = null, pending = false;   // pending: a clicked link has not answered yet
   var els = {}, loaded = null;
-  var srcFor = function (u) { return proxyOn ? PROXY + '/?url=' + encodeURIComponent(u) : u; };
+  /* config.directSites: sites loaded straight from the web even when the proxy is on, as in a normal tab. */
+  function isDirect(u) {
+    try {
+      var host = new URL(u).hostname.replace(/^www\./, '');
+      return (C.config.directSites || []).some(function (d) { d = String(d).toLowerCase().replace(/^www\./, ''); return host === d || host.slice(-d.length - 1) === '.' + d; });
+    } catch (e) { return false; }
+  }
+  var srcFor = function (u) { return proxyOn && !isDirect(u) ? PROXY + '/?url=' + encodeURIComponent(u) : u; };
   /* A proxy on the app's own origin would let framed pages touch the app, so then the frame gets no same-origin right. */
   function applySandbox() {
     var sameOrigin = proxyOn && new URL(PROXY, location.href).origin === location.origin;
@@ -79,7 +86,9 @@
     els.addr.value = u;
     var s = srcFor(u);
     if (ready && loaded !== s) { loaded = s; expect = u; show(s); }
-    els.status.textContent = proxyOn
+    els.status.textContent = proxyOn && isDirect(u)
+      ? 'This site is loaded directly, as in a normal tab, so links clicked inside it are not recorded. If it stays blank, use ↗ to open it in a new tab.'
+      : proxyOn
       ? ''
       : onLocal
         ? '⚠ The page proxy is off, so many links and sites will not open here. Run "node proxy/server.js" in the Credible folder, then refresh.'
@@ -176,7 +185,8 @@
       record(b, { k: 'visit', v: u });
       C.game.markVisited(same(u));
       C.sound.play('click');
-      pending = true; expect = u; loaded = srcFor(u);
+      pending = true; expect = u;
+      loaded = isDirect(u) ? null : srcFor(u);             // a direct site replaces the proxied load that just began
       tidy(b);
       C.state.emit('browse');
       return;
