@@ -126,7 +126,6 @@
     record(b, { k: 'search', v: v });
     C.game.begin();
     C.state.get().searches++;                            // only the number is ever reported, not the words
-    C.game.noteSearch();
     C.state.emit('browse');
     window.open(SEARCH + encodeURIComponent(v), '_blank', 'noopener,noreferrer');
   }

@@ -15,7 +15,7 @@
     pos: function (vw, vh, s) { return { x: 16, y: vh - s.h - 12 }; }, build: C.widgets.buildTimer });
   C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 148, autoHeight: true, widget: true, open: true,
     pos: function (vw, vh, s) { return { x: vw - s.w - 16, y: vh - s.h - 12 }; }, build: C.widgets.buildMedia });
-  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 420, autoHeight: true, open: !S.welcomed,
+  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 272, autoHeight: true, open: !S.welcomed,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.info.buildHelp });
   C.wm.define({ id: 'credits', title: 'Credits', icon: '<span class="mini">' + I.credits + '</span>', w: 460, h: 468,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2 + 30, y: Math.max(8, (vh - s.h) / 2 + 20) }; }, build: C.info.buildCredits });

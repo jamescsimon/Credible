@@ -74,7 +74,7 @@
 .tm-box p { margin: 4px 0 0; line-height: 1.5; }
 .tm-lock { text-align: center; padding: 30px 12px; }
 
-/* Result tab: XP Task Manager "Performance" page, with gauges, history graphs and group boxes */
+/* Result tab: XP Task Manager "Performance" page, with gauges, comparison graphs and group boxes */
 .tm-tab.on[data-tab=result] { box-shadow: inset 0 2px 0 #e68b2c, inset 0 4px 0 #ffc73c; }
 .tm-body.xp { background: #fbfaf6; }
 .tm-body.xp .tm-box { position: relative; min-width: 0; margin-top: 4px; padding: 12px 10px 9px; border: 1px solid #c3c2ae; border-radius: 4px; box-shadow: 0 1px 0 #fff, inset 0 1px 0 #fff; }
@@ -89,10 +89,19 @@
 .tm-plot { background: linear-gradient(#006b36 1px, transparent 1px) 0 -1px / 100% 13px, linear-gradient(90deg, #006b36 1px, transparent 1px) -1px 0 / 13px 100%, #000; }
 .tm-plot svg { display: block; width: 100%; height: 100%; }
 .tm-plot polyline { fill: none; stroke: #00ff40; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.tm-plot.score polyline { stroke: #d8ff3a; }
-.tm-plot span { position: absolute; right: 3px; top: 3px; padding: 0 4px; background: rgba(0,0,0,.75); color: #9dffb4; font-size: 10px; }
-.tm-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
-.tm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tm-plot .area { fill: rgba(0,255,64,.2); }
+.tm-plot line { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tm-plot .avg { stroke: #c8ffd4; stroke-dasharray: 3 3; }
+.tm-plot .you { stroke: #ffe23a; stroke-width: 2; }
+.tm-plot span { position: absolute; transform: translateX(-50%); padding: 0 4px; background: rgba(0,0,0,.75); font-size: 10px; line-height: 15px; white-space: nowrap; }
+.tm-avg { top: 2px; color: #c8ffd4; }
+.tm-you { bottom: 2px; color: #ffe23a; font-weight: bold; }
+.tm-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffe23a; box-shadow: 0 0 5px #ffe23a; }
+.tm-none { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; }
+.tm-verdict { margin-top: 5px; text-align: center; font-weight: bold; }
+.tm-perf .tm-box { display: flex; flex-direction: column; }
+.tm-perf .tm-screen { flex: 1 0 auto; }
+.tm-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tm-score table { width: 100%; border-collapse: collapse; }
 .tm-score th { padding: 2px 0; text-align: left; font-weight: normal; }
 .tm-score td { padding: 2px 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -102,8 +111,8 @@
 .tm-meter i { width: 9px; height: 10px; }
 .tm-meter i.on { background: linear-gradient(#c4f5c2 0%, #53dc4c 40%, #2ec428 75%, #8fe58a 100%); }
 
-/* Everyone, Explanation and Sources tabs: Frutiger Aero sky, bubbles and glass */
-.tm-tab.on[data-tab=everyone], .tm-tab.on[data-tab=explanation], .tm-tab.on[data-tab=sources] { background: #f2fbff; }
+/* Explanation tab: Frutiger Aero sky, bubbles and glass */
+.tm-tab.on[data-tab=explanation] { background: #f2fbff; }
 .tm-body.aero {
   color: #06365c; font-family: Frutiger, 'Segoe UI', 'Trebuchet MS', Tahoma, sans-serif; box-shadow: inset 0 1px 0 #fff;
   background:
@@ -113,26 +122,6 @@
     radial-gradient(120% 60px at 90% calc(100% + 12px), #b9ea6a 0 60%, transparent 62%),
     linear-gradient(#f2fbff 0%, #bfe6fb 30%, #84c8f2 55%, #b5e4f8 80%, #e0f8d8 100%);
 }
-.ae-head { display: flex; align-items: center; gap: 10px; }
-.ae-globe {
-  flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #0a4f8c;
-  background:
-    radial-gradient(ellipse 60% 38% at 50% 22%, rgba(255,255,255,.95), rgba(255,255,255,.05) 98%, transparent),
-    radial-gradient(ellipse 38% 28% at 32% 55%, #7be03a 0 70%, transparent 74%),
-    radial-gradient(ellipse 28% 36% at 74% 66%, #5cc21f 0 70%, transparent 74%),
-    radial-gradient(circle at 50% 100%, #8ff0ff 0%, #1c93e0 45%, #0b4fa8 100%);
-  box-shadow: 0 0 0 2px rgba(255,255,255,.75), 0 2px 5px rgba(0,50,90,.45);
-}
-.ae-title { font-size: 19px; font-weight: bold; text-shadow: 0 1px 0 #fff, 0 0 8px #fff; }
-.ae-sub { font-size: 12px; text-shadow: 0 1px 0 #fff; }
-.ae-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.ae-tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 7px; text-align: center; color: #fff;
-  border: 1px solid #0a4f8c; border-radius: 10px; text-shadow: 0 1px 2px rgba(0,30,70,.75);
-  background: linear-gradient(#5bb8f0 0%, #2b8fdd 48%, #0d66bd 52%, #2fb4ec 100%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 2px 5px rgba(0,50,90,.35);
-}
-.ae-tile:nth-child(even) { border-color: #2c6b12; background: linear-gradient(#a4e45a 0%, #62bd27 48%, #38900f 52%, #86d62f 100%); text-shadow: 0 1px 2px rgba(10,50,0,.75); }
 .tm-body.aero .tm-box {
   flex: none; padding: 0 10px 9px; border: 1px solid #4c93c4; border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.72);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 3px 8px rgba(0,50,90,.28);
@@ -144,28 +133,10 @@
 .tm-src { margin-top: 6px; padding: 5px 9px; border: 1px solid #a9d3ee; border-radius: 12px; background: linear-gradient(#fff, #e4f4ff 55%, #f2faff); box-shadow: inset 0 1px 0 #fff; }
 .tm-src:hover { border-color: #5aa52c; background: linear-gradient(#f6ffe9, #d8f5b4 55%, #e8fbd2); }
 .tm-src a { color: #0a55b5; font-weight: bold; overflow-wrap: anywhere; }
-.ae-tile::after, .ae-cap::after, .tm-body.aero .tm-lbl::after { /* gloss */
+.tm-body.aero .tm-lbl::after { /* gloss */
   content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 42%; border-radius: 8px 8px 40% 40% / 8px 8px 8px 8px;
   background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.08)); pointer-events: none;
 }
-.ae-tile b { font-size: 20px; line-height: 1.2; }
-.ae-tile span { font-size: 10.5px; line-height: 1.25; }
-.ae-panel {
-  flex: none; border: 1px solid #4c93c4; border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.55);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 3px 8px rgba(0,50,90,.28);
-}
-.ae-cap {
-  position: relative; padding: 4px 10px; font-size: 12.5px; font-weight: bold; color: #fff; text-shadow: 1px 1px 1px #0a1c6b;
-  background: linear-gradient(#3fa9ff 0%, #0a68ee 45%, #0054d6 60%, #1b86f5 100%);
-}
-.ae-in { padding: 6px; }
-.ae-in svg { display: block; width: 100%; height: auto; border: 1px solid #7fb4d8; border-radius: 6px; background: linear-gradient(#fff, #dff3ff); box-shadow: inset 0 1px 4px rgba(0,60,110,.2); }
-.ae-verdict {
-  margin-top: 6px; padding: 4px 10px; border: 1px solid #5aa52c; border-radius: 12px; text-align: center; font-size: 12px; font-weight: bold; color: #1d5206;
-  background: linear-gradient(#f6ffe9, #cdf2a0 55%, #dcf8b8); box-shadow: inset 0 1px 0 #fff;
-}
-.ae-verdict.low { border-color: #d89020; color: #6b3a00; background: linear-gradient(#fffaec, #ffe0a0 55%, #ffecc2); }
-.ae-note { align-self: center; padding: 2px 10px; border-radius: 10px; background: rgba(255,255,255,.75); font-size: 10.5px; text-align: center; }
 
 /* ---------- Widgets ---------- */
 /* Shared glossy Frutiger Aero body and glass screen */

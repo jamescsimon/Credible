@@ -32,7 +32,7 @@ Most news sites refuse to appear inside an iframe (`X-Frame-Options` / `frame-an
 1. **Internet Browser**: the article is open. Read it, click links inside it, open **☰** for *History*, type a web address, or type words to search the web (the search opens in a real tab and the query is logged).
 2. **Control Panel**: pick one of 8 categories **and** set the credibility slider (1-5), then press **Submit answer**. Both are part of the answer. Three guesses. **The right category ends the puzzle**, whatever the rating; the rating on the final guess is scored by how far off it is. A wrong category is ruled out. No hint about the rating is given.
 3. A question can have **more than one correct category**; any of them is right. The results list them all.
-4. **Task Manager** opens when the puzzle ends: the **Result** tab is laid out like the XP Performance page (time and score gauges, this game's activity and score history, a score breakdown, correct categories, credibility rating) with a spoiler-free copyable share result (🟩 right category, 🟥 wrong, then the score and time). Other tabs give the reasoning and the sources (you can reopen them), and **Everyone** shows the averages and where your time and score land on estimated bell curves (see below).
+4. **Task Manager** opens when the puzzle ends: the **Result** tab is laid out like the XP Performance page: time and score gauges, each beside an estimated bell curve showing where you land among all players (see below), then correct categories, credibility rating, a score breakdown and a spoiler-free copyable share result (🟩 right category, 🟥 wrong, then the score and time). The **Explanation** tab gives the reasoning followed by the sources (you can reopen them).
    The clock starts when the instructions are closed or the player does something, and pauses while the browser tab is hidden.
 5. **Time travel:** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows ⏪ and the date, and finished games count in the shared statistics for that day's question. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
 6. **Alarm Clock** shows time played (it counts against the score, see below), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions, Credits and **Your Data** (the research notice and the sharing switch), and resets the demo.
@@ -63,7 +63,7 @@ One sheet tab named `questions` (the example is `data/questions.csv`). Columns a
 | `Reasoning` (first) | why that classification is right (shown after the game) |
 | `Credibility (1-5)` | a number |
 | `Reasoning` (second) | why that credibility rating (shown after the game) |
-| `Supporting Clue` (as many columns as you like) | web addresses of pages that help (not shown while playing; listed with the results in Task Manager's *Sources* tab) |
+| `Supporting Clue` (as many columns as you like) | web addresses of pages that help (not shown while playing; listed with the results in Task Manager's *Explanation* tab) |
 | `players_completed` | players who finished it (all the statistics are filled in by the script) |
 | `players_solved` | how many of them solved it |
 | `avg_guesses` | average guesses, finished players |

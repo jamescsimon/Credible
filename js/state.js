@@ -19,8 +19,7 @@
       v: 2, guesses: [], status: 'playing', elapsed: 0, selected: null, rating: 3,
       visited: [], sound: { muted: false, volume: 0.6 }, windows: {}, browser: null, welcomed: false, resultSeen: false,
       started: false, searches: 0, firstGuessMs: null,
-      found: {},      // clue page -> play time (ms) when first opened; only grows while the puzzle is unfinished
-      activity: []    // play time (s) of each page opened, search and guess, for the Task Manager's history graph
+      found: {}       // clue page -> play time (ms) when first opened; only grows while the puzzle is unfinished
     };
   }
 
@@ -68,11 +67,6 @@
   function timePenalty(sec) { return Math.max(0, Math.floor((sec - points.graceSec) / points.stepSec)) * points.stepPenalty; }
   function cluePoints(n) { return clueKeys.length ? Math.round(points.cluePool * n / clueKeys.length) : points.cluePool; }
   var limit = function (n) { return Math.max(0, Math.min(1000, n)); };
-  function noteActivity() {
-    S.activity.push(Math.floor(S.elapsed / 1000));
-    if (S.activity.length > 500) S.activity.shift();
-  }
-
   var game = {
     begin: begin,
     puzzle: puzzle,
@@ -99,20 +93,6 @@
       b.total = limit(b.sum);
       return b;
     },
-    /* [second, score] steps from the start of this attempt to its final score. */
-    scoreHistory: function () {
-      var end = Math.floor(S.elapsed / 1000), times = [0, end], t;
-      for (t = points.graceSec + points.stepSec; t < end; t += points.stepSec) times.push(t);
-      var foundAt = clueKeys.filter(function (k) { return S.found[k] !== undefined; }).map(function (k) { return Math.floor(S.found[k] / 1000); });
-      var out = times.concat(foundAt).sort(function (a, b) { return a - b; }).map(function (at) {
-        var n = foundAt.filter(function (f) { return f <= at; }).length;
-        return [at, limit(points.start - timePenalty(at) + cluePoints(n))];
-      });
-      out.push([end, game.score().total]);
-      return out;
-    },
-    /* A search, for the activity graph (page visits and guesses are noted where they happen). */
-    noteSearch: function () { if (!game.isOver()) noteActivity(); },
     left: function () { return cfg.maxGuesses - S.guesses.length; },
     select: function (id) {
       if (game.isOver() || game.ruledOut(id)) return;
@@ -136,7 +116,6 @@
       begin();
       if (!S.guesses.length) S.firstGuessMs = S.elapsed;
       S.guesses.push(g);
-      noteActivity();
       var correct = isCorrect(g.c);
       if (correct) S.status = 'solved';
       else if (game.left() <= 0) S.status = 'failed';
@@ -150,7 +129,6 @@
       if (!game.isOver()) {                  // pages opened after the puzzle ends earn nothing
         var k = pageKey(pageId);
         if (clueKeys.indexOf(k) !== -1 && S.found[k] === undefined) S.found[k] = S.elapsed;
-        noteActivity();
       }
       save();
     },
