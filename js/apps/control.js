@@ -7,7 +7,7 @@
     var S = C.state.get(), over = C.game.isOver(), rated = C.game.ratingRequired();
     var pips = '';
     for (var i = 0; i < C.game.max; i++) {
-      var g = S.guesses[i], cls = !g ? 'pip' : (C.game.isSolved(g) ? 'pip ok' : (C.game.isCorrect(g.c) ? 'pip part' : 'pip bad'));
+      var g = S.guesses[i], cls = !g ? 'pip' : (C.game.isCorrect(g.c) ? 'pip ok' : 'pip bad');
       pips += '<span class="' + cls + '"></span>';
     }
     var tiles = C.categories.map(function (c) {
@@ -21,7 +21,7 @@
     }).join('');
 
     var history = S.guesses.map(function (g, i) {
-      var cls = C.game.isSolved(g) ? 'ok' : (C.game.isCorrect(g.c) ? 'part' : 'bad');
+      var cls = C.game.isCorrect(g.c) ? 'ok' : 'bad';
       return '<div class="cp-box cp-guess ' + cls + '"' + (i === S.guesses.length - 1 ? ' role="status"' : '') + '><div class="cp-bh">Guess ' + (i + 1) + '</div><div class="cp-bb small">' +
         '<div><b>' + esc(C.game.categoryName(g.c)) + '</b>' + (rated && g.r ? '<br>Rated ' + g.r + ' / 5' : '') + '</div>' +
         C.game.feedback(g).map(function (line) { return '<div>' + esc(line) + '</div>'; }).join('') + '</div></div>';
@@ -50,10 +50,9 @@
   /* Cheap refresh of the slider number and button, so dragging the slider does not rebuild (and drop) the slider itself. */
   function updateAnswer() {
     var S = C.state.get(), over = C.game.isOver();
-    var duplicate = !over && S.selected && C.game.duplicate(S.selected, C.game.ratingRequired() ? S.rating : 0);
     var btn = root.querySelector('[data-act=submit]'), input = root.querySelector('#cp-r');
-    btn.disabled = over || !S.selected || !!duplicate;
-    btn.textContent = over ? 'Puzzle complete' : (duplicate ? 'Already guessed' : 'Submit answer');
+    btn.disabled = over || !S.selected;
+    btn.textContent = over ? 'Puzzle complete' : 'Submit answer';
     if (!input) return;
     input.setAttribute('aria-valuetext', S.rating + ' out of 5');
     input.parentNode.style.setProperty('--p', (S.rating - 1) / 4);

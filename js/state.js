@@ -5,11 +5,22 @@
   var KEY = 'credible:' + puzzle.id + ':' + puzzle.date;
   var blocked = false; // true while resetting so nothing re-saves
 
+  /* Addresses that differ only by http/https, "www.", a final slash or a #fragment are one page. */
+  function pageKey(u) { return String(u).replace(/#.*$/, '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+(?=\?|$)/, ''); }
+  var clueKeys = [];
+  puzzle.clues.forEach(function (u) {
+    var k = pageKey(u);
+    if (k !== pageKey(puzzle.source) && clueKeys.indexOf(k) < 0) clueKeys.push(k);
+  });
+  var isCorrect = function (id) { return puzzle.answers.indexOf(id) !== -1; };
+
   function fresh() {
     return {
       v: 2, guesses: [], status: 'playing', elapsed: 0, selected: null, rating: 3,
       visited: [], sound: { muted: false, volume: 0.6 }, windows: {}, browser: null, welcomed: false, resultSeen: false,
-      started: false, searches: 0, firstGuessMs: null
+      started: false, searches: 0, firstGuessMs: null,
+      found: {},      // clue page -> play time (ms) when first opened; only grows while the puzzle is unfinished
+      activity: []    // play time (s) of each page opened, search and guess, for the Task Manager's history graph
     };
   }
 
@@ -17,10 +28,16 @@
     try {
       var raw = localStorage.getItem(KEY);
       if (raw) {
-        var s = Object.assign(fresh(), JSON.parse(raw));
+        var saved = JSON.parse(raw), s = Object.assign(fresh(), saved);
         // older saves stored a guess as just a category id
         s.guesses = (s.guesses || []).map(function (g) { return typeof g === 'string' ? { c: g, r: 0 } : g; });
         if (s.elapsed > 0 || s.guesses.length) s.started = true;
+        // saves from before scoring: credit clue pages already opened
+        if (!saved.found) s.visited.forEach(function (u) { if (clueKeys.indexOf(pageKey(u)) !== -1) s.found[pageKey(u)] = s.elapsed; });
+        // saves from the old rules, where the right category with the wrong rating did not end the puzzle
+        for (var i = 0; i < s.guesses.length; i++) {
+          if (isCorrect(s.guesses[i].c)) { s.guesses = s.guesses.slice(0, i + 1); s.status = 'solved'; break; }
+        }
         return s;
       }
     } catch (e) { /* storage unavailable: play without persistence */ }
@@ -46,20 +63,56 @@
     S.started = true; emit('started');
   }
 
+  /* ---------- points (see config.scoring) ---------- */
+  var points = cfg.scoring;
+  function timePenalty(sec) { return Math.max(0, Math.floor((sec - points.graceSec) / points.stepSec)) * points.stepPenalty; }
+  function cluePoints(n) { return clueKeys.length ? Math.round(points.cluePool * n / clueKeys.length) : points.cluePool; }
+  var limit = function (n) { return Math.max(0, Math.min(1000, n)); };
+  function noteActivity() {
+    S.activity.push(Math.floor(S.elapsed / 1000));
+    if (S.activity.length > 500) S.activity.shift();
+  }
+
   var game = {
     begin: begin,
     puzzle: puzzle,
     max: cfg.maxGuesses,
-    /* A question can have several correct categories; any of them is right. */
-    isCorrect: function (id) { return puzzle.answers.indexOf(id) !== -1; },
-    /* The credibility rating (1-5) is part of the answer when the question has one. */
+    pageKey: pageKey,
+    /* A question can have several correct categories; any of them is right and ends the puzzle. */
+    isCorrect: isCorrect,
+    /* The credibility rating (1-5) is part of the answer when the question has one. It earns points but does not decide solving. */
     ratingRequired: function () { return puzzle.credibility.score > 0; },
-    ratingOk: function (r) { return !game.ratingRequired() || Math.abs(r - puzzle.credibility.score) <= (cfg.ratingTolerance || 0); },
-    isSolved: function (g) { return game.isCorrect(g.c) && game.ratingOk(g.r); },
     isOver: function () { return S.status !== 'playing'; },
-    /* A category that was guessed and is wrong is ruled out. A right category with the wrong rating stays available. */
-    ruledOut: function (id) { return S.guesses.some(function (g) { return g.c === id; }) && !game.isCorrect(id); },
-    duplicate: function (id, r) { return S.guesses.some(function (g) { return g.c === id && g.r === r; }); },
+    /* A category that was guessed and is wrong is ruled out. */
+    ruledOut: function (id) { return S.guesses.some(function (g) { return g.c === id; }) && !isCorrect(id); },
+    /* The score and where it came from. Tries and rating count once the puzzle is over; the final guess's rating is scored. */
+    score: function () {
+      var found = clueKeys.filter(function (k) { return S.found[k] !== undefined; }).length;
+      var b = { start: points.start, time: -timePenalty(Math.floor(S.elapsed / 1000)), found: found, clueTotal: clueKeys.length, clues: cluePoints(found),
+        tries: 0, rating: 0, off: null };
+      if (game.isOver()) {
+        b.tries = S.status === 'solved' ? points.tries[Math.min(S.guesses.length, points.tries.length) - 1] : points.outOfTries;
+        if (game.ratingRequired()) b.off = Math.abs(S.guesses[S.guesses.length - 1].r - puzzle.credibility.score);
+        b.rating = points.rating[Math.min(b.off || 0, points.rating.length - 1)];   // a question without a rating gets full marks
+      }
+      b.sum = b.start + b.time + b.clues + b.tries + b.rating;
+      b.total = limit(b.sum);
+      return b;
+    },
+    /* [second, score] steps from the start of this attempt to its final score. */
+    scoreHistory: function () {
+      var end = Math.floor(S.elapsed / 1000), times = [0, end], t;
+      for (t = points.graceSec + points.stepSec; t < end; t += points.stepSec) times.push(t);
+      var foundAt = clueKeys.filter(function (k) { return S.found[k] !== undefined; }).map(function (k) { return Math.floor(S.found[k] / 1000); });
+      var out = times.concat(foundAt).sort(function (a, b) { return a - b; }).map(function (at) {
+        var n = foundAt.filter(function (f) { return f <= at; }).length;
+        return [at, limit(points.start - timePenalty(at) + cluePoints(n))];
+      });
+      out.push([end, game.score().total]);
+      return out;
+    },
+    /* A search, for the activity graph (page visits and guesses are noted where they happen). */
+    noteSearch: function () { if (!game.isOver()) noteActivity(); },
     left: function () { return cfg.maxGuesses - S.guesses.length; },
     select: function (id) {
       if (game.isOver() || game.ruledOut(id)) return;
@@ -71,18 +124,11 @@
       if (game.isOver() || r === S.rating) return;
       S.rating = r; emit('rating');
     },
-    /* What was wrong about one guess, as lines of text. Parts that were right are not mentioned. */
-    feedback: function (g) {
-      if (game.isSolved(g)) return ['Correct!'];
-      var lines = [];
-      if (!game.isCorrect(g.c)) lines.push('Category: that doesn’t fit this article.');
-      if (!game.ratingOk(g.r)) lines.push('Credibility rating: the real rating is ' + (g.r < puzzle.credibility.score ? 'higher' : 'lower') + ' than ' + g.r + '.');
-      return lines;
-    },
+    feedback: function (g) { return [isCorrect(g.c) ? 'Correct!' : 'Category: that doesn’t fit this article.']; },
     /* Submit a category and a credibility rating together. Investigation never calls this. Returns whether it was correct, or null if rejected. */
     submit: function (id, rating) {
       rating = game.ratingRequired() ? Math.max(1, Math.min(5, Math.round(Number(rating) || 0))) : 0;
-      if (game.isOver() || !id || game.left() <= 0 || game.ruledOut(id) || game.duplicate(id, rating)) return null;
+      if (game.isOver() || !id || game.left() <= 0 || game.ruledOut(id)) return null;
       if (game.ratingRequired() && !rating) return null;
       var cat = C.categories.filter(function (c) { return c.id === id; })[0];
       if (!cat) return null;
@@ -90,7 +136,8 @@
       begin();
       if (!S.guesses.length) S.firstGuessMs = S.elapsed;
       S.guesses.push(g);
-      var correct = game.isSolved(g);
+      noteActivity();
+      var correct = isCorrect(g.c);
       if (correct) S.status = 'solved';
       else if (game.left() <= 0) S.status = 'failed';
       S.selected = null;
@@ -99,7 +146,13 @@
     },
     markVisited: function (pageId) {
       pageId = String(pageId).replace(/#.*$/, '');
-      if (S.visited.indexOf(pageId) === -1) { S.visited.push(pageId); save(); }
+      if (S.visited.indexOf(pageId) === -1) S.visited.push(pageId);
+      if (!game.isOver()) {                  // pages opened after the puzzle ends earn nothing
+        var k = pageKey(pageId);
+        if (clueKeys.indexOf(k) !== -1 && S.found[k] === undefined) S.found[k] = S.elapsed;
+        noteActivity();
+      }
+      save();
     },
     categoryName: function (id) {
       var c = C.categories.filter(function (x) { return x.id === id; })[0];
@@ -112,11 +165,12 @@
     },
     /* Spoiler-free: no category names, no explanation. */
     shareText: function () {
-      // green = category and rating right, yellow = category right only, red = category wrong
-      var sq = S.guesses.map(function (g) { return game.isSolved(g) ? '\u{1F7E9}' : (game.isCorrect(g.c) ? '\u{1F7E8}' : '\u{1F7E5}'); });
+      // green = right category, red = wrong category
+      var sq = S.guesses.map(function (g) { return isCorrect(g.c) ? '\u{1F7E9}' : '\u{1F7E5}'; });
       while (sq.length < cfg.maxGuesses) sq.push('⬜');
       var head = 'Credible ' + puzzle.date + ', ' + (S.status === 'solved' ? 'Solved' : 'Not solved');
-      return head + '\n' + sq.join('') + ' ' + S.guesses.length + '/' + cfg.maxGuesses + '\n⏱ ' + game.fmtTime(S.elapsed);
+      return head + '\n' + sq.join('') + ' ' + S.guesses.length + '/' + cfg.maxGuesses +
+        '\nScore: ' + game.score().total + '/1000\n⏱ ' + game.fmtTime(S.elapsed);
     },
     reset: function () {
       blocked = true;

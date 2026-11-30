@@ -49,8 +49,7 @@
   }
   var cur = function (b) { return b.stack[b.i]; };
 
-  /* Addresses that differ only by http/https, "www.", a final slash or a #fragment are one page. */
-  function pageKey(u) { return same(u).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+(?=\?|$)/, ''); }
+  var pageKey = C.game.pageKey;
   function sameEntry(x, y) { return x.k === y.k && (x.k === 'visit' ? pageKey(x.v) === pageKey(y.v) : x.v === y.v); }
   /* Add to History, unless it repeats the newest entry. */
   function record(b, entry) {
@@ -127,6 +126,7 @@
     record(b, { k: 'search', v: v });
     C.game.begin();
     C.state.get().searches++;                            // only the number is ever reported, not the words
+    C.game.noteSearch();
     C.state.emit('browse');
     window.open(SEARCH + encodeURIComponent(v), '_blank', 'noopener,noreferrer');
   }
@@ -211,7 +211,6 @@
 
   C.browser = {
     build: build,
-    pageKey: pageKey,
     /* Open any web address in the browser window, e.g. a source from the results screen. */
     open: function (url) { C.wm.open('browser'); go(url); }
   };

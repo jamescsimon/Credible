@@ -2,12 +2,18 @@
 (function (C) {
   C.info = {
     buildHelp: function (body) {
+      var p = C.config.scoring, first = p.graceSec + p.stepSec;
       body.classList.add('doc');
       body.innerHTML =
         '<h2><img src="images/retrobar/help.png" width="16" height="16" alt=""> How to play Credible</h2>' +
         '<ol><li><b>Investigate</b> the article in the Internet Browser. Follow links or search the web.</li>' +
-        '<li><b>Answer</b> in the Control Panel: pick a category and a credibility rating. Both must be right; if several categories fit, any one counts.</li>' +
-        '<li>You get <b>' + C.game.max + ' guesses</b>. Afterwards, the Task Manager shows the reasoning and sources.</li></ol>' +
+        '<li><b>Answer</b> in the Control Panel: pick a category and a credibility rating. The right category solves it; if several categories fit, any one counts.</li>' +
+        '<li>You get <b>' + C.game.max + ' guesses</b>. Afterwards, the Task Manager shows your score, the reasoning and sources.</li></ol>' +
+        '<h3>Score (up to 1000)</h3><ul><li>You start with <b>' + p.start + '</b>.</li>' +
+        '<li>Clue pages you open while investigating add up to <b>' + p.cluePool + '</b>.</li>' +
+        '<li>Solving on try 1, 2 or 3 adds <b>' + p.tries.join(', ') + '</b>. Running out of tries costs ' + -p.outOfTries + '.</li>' +
+        '<li>Your final rating: exact adds <b>' + p.rating[0] + '</b>, 1 off adds ' + p.rating[1] + ', and 2, 3 or 4 off cost ' + p.rating.slice(2).map(function (n) { return -n; }).join(', ') + '.</li>' +
+        '<li>Hurry: from <b>' + C.game.fmtTime(first * 1000) + '</b> you lose ' + p.stepPenalty + ' every ' + p.stepSec + ' seconds.</li></ul>' +
         '<ul><li>Blank page? Open it in a new tab with <b>↗</b>.</li>' +
         '<li>To play another day, click the taskbar clock.</li></ul>';    },
     buildPrivacy: function (body) {
@@ -16,7 +22,7 @@
         '<h2>Your data</h2>' +
         '<p class="note">A not-for-profit student research project studying which kinds of information disorder are harder to identify, and giving people practice.</p>' +
         '<h3>What we record, anonymously</h3><ul>' +
-        '<li>Your guesses, ratings, result and time played</li>' +
+        '<li>Your guesses, ratings, result, score and time played</li>' +
         '<li>Number of visits, with the first and latest date and time</li>' +
         '<li>Number of pages, clue pages and searches used</li>' +
         '<li>A random ID saved in this browser, to link your puzzles</li></ul>' +

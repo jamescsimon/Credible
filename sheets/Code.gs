@@ -21,9 +21,9 @@ var USERS = 'users';
 var MAX_GUESSES = 3;          // keep in step with data/config.js
 var MAX_SECONDS = 6 * 3600;   // ignore absurd times (a tab left open overnight)
 var USER_COLUMNS = ['player_id', 'puzzle_date', 'source', 'outcome', 'guess_count', 'guess_log', 'first_guess_sec', 'play_time_sec',
-  'visits', 'pages_viewed', 'clues_found', 'searches', 'first_visit', 'last_visit'];
+  'visits', 'pages_viewed', 'clues_found', 'searches', 'first_visit', 'last_visit', 'score'];
 var QUESTION_STATS = ['players_completed', 'players_solved', 'avg_guesses', 'avg_time_sec',
-  'players_started', 'first_try_solved', 'avg_first_guess_sec', 'avg_visits', 'avg_pages_viewed', 'avg_clues_found', 'avg_searches'];
+  'players_started', 'first_try_solved', 'avg_first_guess_sec', 'avg_visits', 'avg_pages_viewed', 'avg_clues_found', 'avg_searches', 'avg_score'];
 
 function doGet(e) {
   try {
@@ -98,7 +98,9 @@ function clean_(d) {
     first_guess_sec: guesses && d.first_guess_sec !== '' ? num(d.first_guess_sec, MAX_SECONDS) : '',
     play_time_sec: num(d.play_time_sec, MAX_SECONDS), visits: Math.max(1, num(d.visits, 10000)),
     pages_viewed: num(d.pages_viewed, 500), clues_found: num(d.clues_found, 100), searches: num(d.searches, 500),
-    first_visit: stamp(d.first_visit), last_visit: stamp(d.last_visit)
+    first_visit: stamp(d.first_visit), last_visit: stamp(d.last_visit),
+    // blank until finished (and for older copies of the game), so averages only count real scores
+    score: outcome === 'unfinished' || d.score === '' || d.score === undefined ? '' : num(d.score, 1000)
   };
 }
 
@@ -131,7 +133,7 @@ function updateQuestion_(questions, users, source) {
   var done = mine.filter(function (r) { var o = text_(r[uh.indexOf('outcome')]); return o === 'solved' || o === 'failed'; });
   var solved = done.filter(function (r) { return text_(r[uh.indexOf('outcome')]) === 'solved'; });
   var avg = function (rows, name, empty) {
-    var vals = rows.map(function (r) { return r[uh.indexOf(name)]; }).filter(function (x) { return x !== '' && x !== null; });
+    var vals = rows.map(function (r) { return r[uh.indexOf(name)]; }).filter(function (x) { return x !== '' && x !== null && x !== undefined; });
     return vals.length ? round_(vals.reduce(function (a, x) { return a + (Number(x) || 0); }, 0) / vals.length) : empty;
   };
   var stats = {
@@ -141,7 +143,8 @@ function updateQuestion_(questions, users, source) {
     players_started: mine.length,
     first_try_solved: solved.filter(function (r) { return Number(r[uh.indexOf('guess_count')]) === 1; }).length,
     avg_first_guess_sec: avg(mine, 'first_guess_sec', ''), avg_visits: avg(mine, 'visits', ''),
-    avg_pages_viewed: avg(mine, 'pages_viewed', ''), avg_clues_found: avg(mine, 'clues_found', ''), avg_searches: avg(mine, 'searches', '')
+    avg_pages_viewed: avg(mine, 'pages_viewed', ''), avg_clues_found: avg(mine, 'clues_found', ''), avg_searches: avg(mine, 'searches', ''),
+    avg_score: avg(done, 'score', '')
   };
   var head = columns_(questions, questions.getDataRange().getValues()[0], QUESTION_STATS);
   QUESTION_STATS.forEach(function (n) { set_(questions, row, head.indexOf(n), stats[n]); });

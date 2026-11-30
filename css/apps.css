@@ -24,11 +24,9 @@
 .cp-bh { padding: 4px 8px; font-weight: bold; color: #fff; background: linear-gradient(90deg, #0c3fb6, #4a82e6); font-size: 11.5px; }
 .cp-bb { padding: 8px; color: #1c2a63; display: flex; flex-direction: column; gap: 6px; }
 .cp-guess.ok .cp-bh { background: linear-gradient(90deg, #17661f, #35a64a); }
-.cp-guess.part .cp-bh { background: linear-gradient(90deg, #8a5c00, #c98a0a); }
 .cp-guess.bad .cp-bh { background: linear-gradient(90deg, #8c1d16, #d8433a); }
 .pips { display: flex; gap: 6px; }
 .pip { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #1c3fa8; background: #fff; }
-.pip.part { background: #f0b429; border-color: #9a6a00; }
 .pip.bad { background: #d8433a; border-color: #8c1d16; } .pip.ok { background: #35a64a; border-color: #17661f; }
 .cp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; }
 .cp-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 4px; }
@@ -64,31 +62,42 @@
 .cp-knob { position: absolute; top: 0; left: calc((100% - var(--knob)) * var(--p, .5)); width: var(--knob); line-height: var(--knob); text-align: center; font-weight: bold; color: #fff; text-shadow: 0 1px 1px #052a66; pointer-events: none; }
 
 /* ---------- Task Manager ---------- */
-.winbody.tm { background: var(--face); padding: 8px; }
+.winbody.tm { background: var(--face); padding: 0 8px 8px; }
+.tm-menu { display: flex; gap: 14px; margin: 0 -8px 7px; padding: 3px 12px; border-bottom: 1px solid #d5d2c0; cursor: default; user-select: none; }
+.tm-menu span::first-letter { text-decoration: underline; }
+.tm-menu span { display: inline-block; }
 .tm-tabs { display: flex; gap: 0; padding-left: 4px; }
 .tm-tab { padding: 4px 14px; border: 1px solid #919b9c; border-bottom: 0; border-radius: 3px 3px 0 0; background: #f2f0e4; margin-right: -1px; }
 .tm-tab.on { background: #fcfcfe; font-weight: bold; position: relative; top: 1px; }
 .tm-body { background: #fcfcfe; border: 1px solid #919b9c; padding: 12px; min-height: 280px; display: flex; flex-direction: column; gap: 10px; }
-.tm-panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tm-big { font-size: 19px; font-weight: bold; }
 .tm-box p { margin: 4px 0 0; line-height: 1.5; }
 .tm-lock { text-align: center; padding: 30px 12px; }
 
-/* Result tab: XP Task Manager "Performance" page, with group boxes, phosphor readouts and a chunked meter */
+/* Result tab: XP Task Manager "Performance" page, with gauges, history graphs and group boxes */
 .tm-tab.on[data-tab=result] { box-shadow: inset 0 2px 0 #e68b2c, inset 0 4px 0 #ffc73c; }
 .tm-body.xp { background: #fbfaf6; }
-.tm-body.xp .tm-graph, .tm-body.xp .tm-box { position: relative; margin-top: 4px; border: 1px solid #c3c2ae; border-radius: 4px; box-shadow: 0 1px 0 #fff, inset 0 1px 0 #fff; }
-.tm-body.xp .tm-graph { padding: 11px 5px 5px; }
-.tm-body.xp .tm-box { padding: 12px 10px 9px; }
+.tm-body.xp .tm-box { position: relative; min-width: 0; margin-top: 4px; padding: 12px 10px 9px; border: 1px solid #c3c2ae; border-radius: 4px; box-shadow: 0 1px 0 #fff, inset 0 1px 0 #fff; }
 .tm-body.xp .tm-lbl { position: absolute; top: -8px; left: 7px; padding: 0 3px; background: #fbfaf6; color: #0046d5; font-size: 11px; line-height: 15px; white-space: nowrap; }
-.tm-body.xp .tm-graph .tm-big {
-  position: relative; display: grid; place-items: center; height: 52px; overflow: hidden; border: 2px solid; border-color: #716f64 #fff #fff #716f64;
-  font: bold 15px 'Lucida Console', monospace; color: #00ff40; text-shadow: 0 0 5px rgba(0,255,64,.7);
-  background: linear-gradient(#008040 1px, transparent 1px) 0 -1px / 100% 12px, linear-gradient(90deg, #008040 1px, transparent 1px) -1px 0 / 12px 100%, #000;
-}
-.tm-body.xp .tm-graph.bad .tm-big { color: #ff5a48; text-shadow: 0 0 5px rgba(255,70,50,.75); }
-.tm-body.xp .tm-graph .tm-big::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40%; background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.04)); pointer-events: none; }
-.tm-share { margin: 0 0 8px; font: 14px 'Segoe UI Emoji', 'Lucida Console', monospace; white-space: pre-wrap; background: #fff; padding: 6px; border: 1px solid #7f9db9; }
+.tm-perf { display: grid; grid-template-columns: 100px 1fr; gap: 8px; }
+.tm-body.xp .tm-perf .tm-box { margin-top: 0; padding: 11px 8px 8px; }
+.tm-screen { position: relative; height: 104px; overflow: hidden; border: 2px solid; border-color: #716f64 #fff #fff #716f64; background: #000; color: #00ff40; font: 11px Tahoma, sans-serif; }
+.tm-gauge { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 3px; }
+.tm-bar { position: relative; flex: 1; width: 34px; background: repeating-linear-gradient(to top, #00641e 0 2px, #000 2px 3px); }
+.tm-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(to top, #00ff40 0 2px, #000 2px 3px); }
+.tm-bar::after { content: ''; position: absolute; left: 16px; width: 2px; top: 0; bottom: 0; background: #000; }
+.tm-plot { background: linear-gradient(#006b36 1px, transparent 1px) 0 -1px / 100% 13px, linear-gradient(90deg, #006b36 1px, transparent 1px) -1px 0 / 13px 100%, #000; }
+.tm-plot svg { display: block; width: 100%; height: 100%; }
+.tm-plot polyline { fill: none; stroke: #00ff40; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tm-plot.score polyline { stroke: #d8ff3a; }
+.tm-plot span { position: absolute; right: 3px; top: 3px; padding: 0 4px; background: rgba(0,0,0,.75); color: #9dffb4; font-size: 10px; }
+.tm-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.tm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tm-score table { width: 100%; border-collapse: collapse; }
+.tm-score th { padding: 2px 0; text-align: left; font-weight: normal; }
+.tm-score td { padding: 2px 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tm-score tfoot th, .tm-score tfoot td { padding-top: 5px; border-top: 1px solid #c3c2ae; font-weight: bold; font-size: 14px; }
+.tm-share { margin: 0 0 8px; font: 13px 'Segoe UI Emoji', 'Lucida Console', monospace; white-space: pre-wrap; background: #fff; padding: 6px; border: 1px solid #7f9db9; }
 .tm-meter { display: inline-flex; gap: 2px; margin-left: 6px; padding: 2px; vertical-align: -3px; border: 1px solid #686868; border-radius: 3px; background: #fff; box-shadow: inset 0 0 2px rgba(0,0,0,.25); }
 .tm-meter i { width: 9px; height: 10px; }
 .tm-meter i.on { background: linear-gradient(#c4f5c2 0%, #53dc4c 40%, #2ec428 75%, #8fe58a 100%); }

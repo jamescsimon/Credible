@@ -54,7 +54,8 @@
       clue: at(function (h) { return h.indexOf('supporting clue') === 0 || h === 'clue'; }),
       date: (at(function (h) { return h.indexOf('date') === 0; })[0]),
       done: at(function (h) { return h === 'players_completed'; })[0], solved: at(function (h) { return h === 'players_solved'; })[0],
-      ag: at(function (h) { return h === 'avg_guesses'; })[0], at: at(function (h) { return h === 'avg_time_sec'; })[0]
+      ag: at(function (h) { return h === 'avg_guesses'; })[0], at: at(function (h) { return h === 'avg_time_sec'; })[0],
+      as: at(function (h) { return h === 'avg_score'; })[0]
     };
     var missing = ['src', 'dis', 'cred'].filter(function (k) { return col[k] === undefined; }).map(function (k) { return { src: 'Original Source', dis: 'Information Distorders?', cred: 'Credibility (1-5)' }[k]; });
     if (!col.why.length) missing.push('Reasoning');
@@ -100,7 +101,8 @@
       explanation: cell(col.why[0]),
       credibility: { score: num(cell(col.cred)) ? score : 0, why: col.why[1] === undefined ? '' : cell(col.why[1]) },
       clues: clues,
-      stats: { completed: num(cell(col.done)), solved: num(cell(col.solved)), avgGuesses: num(cell(col.ag)), avgTimeSec: num(cell(col.at)) }
+      stats: { completed: num(cell(col.done)), solved: num(cell(col.solved)), avgGuesses: num(cell(col.ag)), avgTimeSec: num(cell(col.at)),
+        avgScore: cell(col.as) === '' ? null : num(cell(col.as)) }   // null: nobody has a recorded score yet
     };
   }
 

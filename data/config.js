@@ -7,6 +7,16 @@ window.Credible = {
     startDate: '2026-11-17',
     maxGuesses: 3,          // adjustable starting rule
 
+    // Points. A perfect game is start + tries[0] + rating[0] + cluePool = 1000; the total never goes below 0.
+    scoring: {
+      start: 500,
+      tries: [200, 120, 50],                 // solved on the 1st, 2nd, 3rd try
+      outOfTries: -200,
+      rating: [100, 0, -50, -100, -200],     // final credibility rating that is 0, 1, 2, 3, 4 points off
+      cluePool: 200,                         // split evenly across the question's clue pages
+      graceSec: 60, stepSec: 10, stepPenalty: 15   // -15 for every full 10 s after 60 s, so the first one is at 1:10
+    },
+
     // Web app URL from the Google Sheet's script (sheets/Code.gs > Deploy > Web app). It both serves the day's question
     // and receives finished games to update the averages. Leave empty to play from the local file below.
     sheetUrl: 'https://script.google.com/macros/s/AKfycbz3mAp9XpHooLlS-G9Dtz47gl-I4JK2EW7qImbWqUKD5KRMExOJIppNq5hdV9CYofHq/exec',

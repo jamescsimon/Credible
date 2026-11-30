@@ -30,14 +30,27 @@ Most news sites refuse to appear inside an iframe (`X-Frame-Options` / `frame-an
 
 ## How it plays
 1. **Internet Browser**: the article is open. Read it, click links inside it, open **☰** for *History*, type a web address, or type words to search the web (the search opens in a real tab and the query is logged).
-2. **Control Panel**: pick one of 8 categories **and** set the credibility slider (1-5), then press **Submit answer**. Both are part of the answer. Three guesses (investigating is free). Feedback says whether the category and the rating were right, and whether the real rating is higher or lower. A wrong category is ruled out; a right category with the wrong rating stays selectable; repeating the same category+rating is blocked. (`ratingTolerance` in `data/config.js` lets a near rating count; default 0 = exact.)
+2. **Control Panel**: pick one of 8 categories **and** set the credibility slider (1-5), then press **Submit answer**. Both are part of the answer. Three guesses. **The right category ends the puzzle**, whatever the rating; the rating on the final guess is scored by how far off it is. A wrong category is ruled out. No hint about the rating is given.
 3. A question can have **more than one correct category**; any of them is right. The results list them all.
-4. **Task Manager** opens when the puzzle ends: outcome, guesses, time, correct categories, credibility rating, reasoning, the sources (you can reopen them), and a spoiler-free copyable share result (🟩 both right, 🟨 category only, 🟥 wrong). The **Everyone** tab shows the averages and where you land on estimated bell curves (see below).
+4. **Task Manager** opens when the puzzle ends: the **Result** tab is laid out like the XP Performance page (time and score gauges, this game's activity and score history, a score breakdown, correct categories, credibility rating) with a spoiler-free copyable share result (🟩 right category, 🟥 wrong, then the score and time). Other tabs give the reasoning and the sources (you can reopen them), and **Everyone** shows the averages and where your time and score land on estimated bell curves (see below).
    The clock starts when the instructions are closed or the player does something, and pauses while the browser tab is hidden.
 5. **Time travel:** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows ⏪ and the date, and finished games count in the shared statistics for that day's question. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
-6. **Alarm Clock** shows time played (a statistic only, no penalty), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions, Credits and **Your Data** (the research notice and the sharing switch), and resets the demo.
+6. **Alarm Clock** shows time played (it counts against the score, see below), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions, Credits and **Your Data** (the research notice and the sharing switch), and resets the demo.
 
 Windows can be dragged by their title bar (they stay on-screen), minimized, closed and reopened. The Internet Browser can also be resized by dragging any edge or corner. Progress, timer, browser history, window layout and sound settings persist in `localStorage`, per day.
+
+## Scoring
+Every score is between 0 and 1000. The numbers are in `scoring` in `data/config.js`.
+
+| Part | Points |
+|---|---|
+| Start | 500 |
+| Clue pages opened while the puzzle is unfinished | up to +200, split evenly across the question's `Supporting Clue` pages (all 200 if it has none) |
+| Solved on try 1 / 2 / 3, or out of tries | +200 / +120 / +50, or -200 |
+| Final rating 0 / 1 / 2 / 3 / 4 off | +100 / 0 / -50 / -100 / -200 (+100 if the question has no rating) |
+| Time | -15 for every full 10 s after the first 60 s (first at 1:10) |
+
+A perfect game is solved first try with the exact rating and every clue before 1:10. Only play time counts: the clock pauses while the game's browser tab is hidden, so searches and **↗** pages opened in other tabs cost nothing. A clue counts when its page is opened inside the game (see the limits under *Why a proxy*).
 
 ## Writing questions (one table, one row per question)
 One sheet tab named `questions` (the example is `data/questions.csv`). Columns are found by their header text:
@@ -62,12 +75,13 @@ One sheet tab named `questions` (the example is `data/questions.csv`). Columns a
 | `avg_pages_viewed` | average pages opened besides the article |
 | `avg_clues_found` | average `Supporting Clue` pages opened |
 | `avg_searches` | average web searches |
+| `avg_score` | average score, finished players with a recorded score |
 
 Don't edit the statistics columns: they are calculated from the `users` tab.
 
 ## Play data (the `users` tab)
 Created by the script, one row per player per puzzle:
-`player_id, puzzle_date, source, outcome, guess_count, guess_log, first_guess_sec, play_time_sec, visits, pages_viewed, clues_found, searches, first_visit, last_visit`.
+`player_id, puzzle_date, source, outcome, guess_count, guess_log, first_guess_sec, play_time_sec, visits, pages_viewed, clues_found, searches, first_visit, last_visit, score`.
 
 - `player_id` is a random ID kept in the browser's `localStorage`: it identifies a browser, not a person. Search words and visited addresses are never sent.
 - A row is updated as the player progresses (start, each guess, finish, leaving the tab, and about once a minute). Only the first finished attempt counts, even after *Reset demo*.
@@ -85,7 +99,7 @@ Only `http(s)` addresses are used. Unknown category names stop the game with a m
 That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*.
 
 ### How the bell curve is made
-The game receives only the question's averages, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (tries: 35% of the average, at least 0.5; time: 45% of the average, at least 10 s). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99%. It says so on the screen.
+The game receives only the question's averages, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (time: 45% of the average, at least 10 s; score: 180 points). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99% ("scored higher than" is `Φ(...)`). It says so on the screen.
 
 ## Layout
 ```

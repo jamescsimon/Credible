@@ -26,21 +26,22 @@
 
   /* How this player is doing on this puzzle right now. */
   function performance() {
-    var S = C.state.get(), key = C.browser.pageKey, article = key(P.source), pages = {};
+    var S = C.state.get(), key = C.game.pageKey, article = key(P.source), pages = {};
     ((S.browser && S.browser.log) || []).forEach(function (h) { if (h.k === 'visit' && key(h.v) !== article) pages[key(h.v)] = 1; });
-    var seen = S.visited.map(key);
+    var score = C.game.score();
     return {
       outcome: S.status === 'playing' ? 'unfinished' : S.status,
       guess_count: S.guesses.length,
       guess_log: S.guesses.map(function (g) {
-        var result = C.game.isSolved(g) ? 'right' : (C.game.isCorrect(g.c) ? 'right category, wrong rating' : 'wrong');
+        var result = C.game.isCorrect(g.c) ? 'right' : 'wrong';
         return C.game.categoryName(g.c) + (g.r ? ' ' + g.r + '/5' : '') + ' ' + result;
       }).join('; '),
       first_guess_sec: S.firstGuessMs === null || S.firstGuessMs === undefined ? '' : Math.round(S.firstGuessMs / 1000),
       play_time_sec: Math.round(S.elapsed / 1000),
       pages_viewed: Object.keys(pages).length,
-      clues_found: P.clues.filter(function (c) { return seen.indexOf(key(c)) !== -1; }).length,
-      searches: S.searches || 0
+      clues_found: score.found,
+      searches: S.searches || 0,
+      score: C.game.isOver() ? score.total : ''
     };
   }
 
