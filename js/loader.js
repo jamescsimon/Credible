@@ -20,7 +20,7 @@
     var m = /[?&]date=(\d{4}-\d{2}-\d{2})/.exec(location.search);
     return (m && m[1]) || cfg.puzzleDate || today();
   }
-  /* The calendar can "time travel" to another day for testing; those games are never reported to the shared statistics. */
+  /* The calendar can "time travel" to another day's question. */
   C.today = today();
   C.view = wantedDate();
   C.timeTravel = C.view !== C.today;
@@ -95,7 +95,7 @@
     var score = Math.max(1, Math.min(5, Math.round(num(cell(col.cred))) || 0));
     var day = r._d || date;
     return {
-      id: day, date: day, question: source, source: source,
+      id: day, date: day, question: source, source: source, sourceText: cell(col.src),   // as written, to find the sheet row
       answers: answers, answer: answers[0],
       explanation: cell(col.why[0]),
       credibility: { score: num(cell(col.cred)) ? score : 0, why: col.why[1] === undefined ? '' : cell(col.why[1]) },

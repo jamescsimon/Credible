@@ -42,19 +42,18 @@
 
   function everyone() {
     var S = C.state.get(), a = C.puzzle.stats;
-    if (!a || !a.completed) return '<div class="tm-box"><div class="tm-lbl">Everyone else</div><p>Nobody has finished this question yet, so there is nothing to compare with. You would be the first.</p></div>';
+    if (!a || !a.completed) return '<div class="tm-box"><div class="tm-lbl">Everyone else</div><p>No one has finished this question yet.</p></div>';
     var tries = S.guesses.length, secs = S.elapsed / 1000;
     var sdT = Math.max(0.5, 0.35 * a.avgGuesses), sdS = Math.max(10, 0.45 * a.avgTimeSec);
     var pT = beat(tries, a.avgGuesses, sdT), pS = beat(secs, a.avgTimeSec, sdS);
     var phrase = function (p, good, bad) { return p >= 50 ? good + ' about ' + p + '% of players' : bad + ' about ' + (100 - p) + '% of players'; };
-    return '<div class="tm-box"><div class="tm-lbl">Everyone else so far</div><div class="small">' + a.completed + ' player' + (a.completed === 1 ? '' : 's') + ' finished · ' +
-      Math.round(100 * a.solved / a.completed) + '% solved<br>Average tries: <b>' + a.avgGuesses.toFixed(1) + '</b> · Average time: <b>' + C.game.fmtTime(a.avgTimeSec * 1000) + '</b></div></div>' +
+    return '<div class="tm-box"><div class="tm-lbl">Everyone else so far</div><div class="small">' + a.completed + ' player' + (a.completed === 1 ? '' : 's') + ' finished, ' +
+      Math.round(100 * a.solved / a.completed) + '% solved<br>Average tries: <b>' + a.avgGuesses.toFixed(1) + '</b>, Average time: <b>' + C.game.fmtTime(a.avgTimeSec * 1000) + '</b></div></div>' +
       chart({ title: 'Time', mu: a.avgTimeSec, sd: sdS, value: secs, valueLabel: C.game.fmtTime(S.elapsed), avgLabel: C.game.fmtTime(a.avgTimeSec * 1000),
         better: 'You were ' + phrase(pS, 'faster than', 'slower than') + '.' }) +
       chart({ title: 'Tries', mu: a.avgGuesses, sd: sdT, value: tries, valueLabel: String(tries), avgLabel: a.avgGuesses.toFixed(1),
         better: 'You used ' + (pT >= 50 ? 'fewer tries than about ' + pT : 'more tries than about ' + (100 - pT)) + '% of players.' }) +
-      '<div class="small muted">Estimated bell curves built from the averages only (a normal distribution with an assumed spread), since individual scores aren’t stored. Treat the percentages as a rough guide.' +
-      (C.timeTravel ? ' Games played while time-travelling are not added to these numbers.' : '') + '</div>';
+      '<div class="small muted">Curves and percentages are rough estimates from the averages.</div>';
   }
 
   function label(u) {
@@ -70,8 +69,7 @@
     var cats = P.answers.map(function (a) { return esc(C.game.categoryName(a)); });
     var body;
     if (!over) {
-      body = '<div class="tm-lock"><div class="tm-big">Puzzle in progress</div><p>Results, the explanation and the sources unlock when you solve the puzzle or use all ' + C.game.max + ' guesses.</p>' +
-        '<p class="small">Guesses used: ' + S.guesses.length + ' of ' + C.game.max + '<br>Time played: ' + C.game.fmtTime(S.elapsed) + '</p></div>';
+      body = '<div class="tm-lock"><div class="tm-big">Puzzle in progress</div><p>Results unlock when you finish.</p></div>';
     } else if (tabNow === 'result') {
       var solved = S.status === 'solved', last = S.guesses[S.guesses.length - 1], score = P.credibility.score;
       body = '<div class="tm-panels"><div class="tm-graph ' + (solved ? 'ok' : 'bad') + '"><div class="tm-lbl">Outcome</div><div class="tm-big">' + (solved ? 'Solved' : 'Unsuccessful') + '</div></div>' +
@@ -79,8 +77,8 @@
         '<div class="tm-graph"><div class="tm-lbl">Time played</div><div class="tm-big">' + C.game.fmtTime(S.elapsed) + '</div></div></div>' +
         '<div class="tm-box"><div class="tm-lbl">Correct ' + (P.answers.length > 1 ? 'categories (any one counts)' : 'category') + '</div><div><b>' + cats.join(', ') + '</b></div></div>' +
         (score ? '<div class="tm-box"><div class="tm-lbl">Credibility rating</div><div><b>' + score + ' / 5</b> <span class="tm-dots" aria-hidden="true">' + '●●●●●'.slice(0, score) + '<i>' + '●●●●●'.slice(0, 5 - score) + '</i></span>' +
-          (last && last.r ? ' <span class="muted small">· your last guess: ' + last.r + ' / 5</span>' : '') + '</div></div>' : '') +
-        '<div class="tm-box"><div class="tm-lbl">Share your result (no spoilers)</div><pre class="tm-share">' + esc(C.game.shareText()) + '</pre>' +
+          (last && last.r ? ' <span class="muted small">, your last guess: ' + last.r + ' / 5</span>' : '') + '</div></div>' : '') +
+        '<div class="tm-box"><div class="tm-lbl">Share your result!</div><pre class="tm-share">' + esc(C.game.shareText()) + '</pre>' +
         '<button type="button" class="xp-btn" data-act="copy">' + (copied ? 'Copied!' : 'Copy result') + '</button></div>';
     } else if (tabNow === 'everyone') {
       body = everyone();
@@ -89,9 +87,9 @@
         (P.credibility.why ? '<div class="tm-box"><div class="tm-lbl">Why the credibility rating is ' + (P.credibility.score || '?') + ' / 5</div><p>' + esc(P.credibility.why) + '</p></div>' : '');
     } else {
       var all = [P.source].concat(P.clues);
-      body = '<div class="tm-box"><div class="tm-lbl">The article and its supporting links</div>' + all.map(function (u, i) {
+      body = '<div class="tm-box"><div class="tm-lbl">The article and its clue pages\' links</div>' + all.map(function (u, i) {
         var seen = S.visited.indexOf(u.replace(/#.*$/, '')) !== -1;
-        return '<div class="tm-src"><a href="#" data-src="' + i + '">' + esc(label(u)) + '</a> <span class="muted small">' + (i === 0 ? 'the article' : 'supporting link') + (seen ? ' · you opened this' : ' · not opened here') + '</span></div>';
+        return '<div class="tm-src"><a href="#" data-src="' + i + '">' + esc(label(u)) + '</a> <span class="muted small">' + (i === 0 ? 'the article' : 'supporting link') + (seen ? ', you opened this' : ', not opened here') + '</span></div>';
       }).join('') + '</div>';
     }
     root.innerHTML = head + '<div class="tm-body">' + body + '</div>';

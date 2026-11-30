@@ -7,8 +7,9 @@
 
   function fresh() {
     return {
-      v: 2, guesses: [], status: 'playing', elapsed: 0, selected: null, rating: 3, feedback: null,
-      visited: [], sound: { muted: false, volume: 0.6 }, windows: {}, browser: null, welcomed: false, resultSeen: false
+      v: 2, guesses: [], status: 'playing', elapsed: 0, selected: null, rating: 3,
+      visited: [], sound: { muted: false, volume: 0.6 }, windows: {}, browser: null, welcomed: false, resultSeen: false,
+      started: false, searches: 0, firstGuessMs: null
     };
   }
 
@@ -19,6 +20,7 @@
         var s = Object.assign(fresh(), JSON.parse(raw));
         // older saves stored a guess as just a category id
         s.guesses = (s.guesses || []).map(function (g) { return typeof g === 'string' ? { c: g, r: 0 } : g; });
+        if (s.elapsed > 0 || s.guesses.length) s.started = true;
         return s;
       }
     } catch (e) { /* storage unavailable: play without persistence */ }
@@ -38,7 +40,14 @@
     listeners.slice().forEach(function (fn) { fn(what || 'change'); });
   }
 
+  /* The clock starts once the instructions are out of the way, or as soon as the player does anything. */
+  function begin() {
+    if (S.started) return;
+    S.started = true; emit('started');
+  }
+
   var game = {
+    begin: begin,
     puzzle: puzzle,
     max: cfg.maxGuesses,
     /* A question can have several correct categories; any of them is right. */
@@ -54,6 +63,7 @@
     left: function () { return cfg.maxGuesses - S.guesses.length; },
     select: function (id) {
       if (game.isOver() || game.ruledOut(id)) return;
+      begin();
       S.selected = id; emit('select');
     },
     setRating: function (r) {
@@ -61,7 +71,15 @@
       if (game.isOver() || r === S.rating) return;
       S.rating = r; emit('rating');
     },
-    /* Submit a category and a credibility rating together. Investigation never calls this. Returns the feedback, or null if rejected. */
+    /* What was wrong about one guess, as lines of text. Parts that were right are not mentioned. */
+    feedback: function (g) {
+      if (game.isSolved(g)) return ['Correct!'];
+      var lines = [];
+      if (!game.isCorrect(g.c)) lines.push('Category: that doesn’t fit this article.');
+      if (!game.ratingOk(g.r)) lines.push('Credibility rating: the real rating is ' + (g.r < puzzle.credibility.score ? 'higher' : 'lower') + ' than ' + g.r + '.');
+      return lines;
+    },
+    /* Submit a category and a credibility rating together. Investigation never calls this. Returns whether it was correct, or null if rejected. */
     submit: function (id, rating) {
       rating = game.ratingRequired() ? Math.max(1, Math.min(5, Math.round(Number(rating) || 0))) : 0;
       if (game.isOver() || !id || game.left() <= 0 || game.ruledOut(id) || game.duplicate(id, rating)) return null;
@@ -69,21 +87,15 @@
       var cat = C.categories.filter(function (c) { return c.id === id; })[0];
       if (!cat) return null;
       var g = { c: id, r: rating };
+      begin();
+      if (!S.guesses.length) S.firstGuessMs = S.elapsed;
       S.guesses.push(g);
-      var catOk = game.isCorrect(id), rateOk = game.ratingOk(rating), correct = catOk && rateOk;
+      var correct = game.isSolved(g);
       if (correct) S.status = 'solved';
       else if (game.left() <= 0) S.status = 'failed';
       S.selected = null;
-      var lines = [];
-      if (correct) lines.push(game.ratingRequired() ? 'Correct! The category and the credibility rating both match.' : 'Correct. That category fits this article.');
-      else {
-        lines.push(catOk ? '✔ Category: that fits this article.' : '✖ Category: that doesn’t fit this article.');
-        if (game.ratingRequired()) lines.push(rateOk ? '✔ Credibility rating: ' + rating + ' / 5 is right.' :
-          '✖ Credibility rating: the real rating is ' + (rating < puzzle.credibility.score ? 'higher' : 'lower') + ' than ' + rating + '.');
-      }
-      S.feedback = { category: id, rating: rating, catOk: catOk, ratingOk: rateOk, correct: correct, lines: lines, text: lines.join(' '), left: game.left() };
       emit(correct ? 'solved' : (S.status === 'failed' ? 'failed' : 'wrong'));
-      return S.feedback;
+      return { correct: correct };
     },
     markVisited: function (pageId) {
       pageId = String(pageId).replace(/#.*$/, '');
@@ -103,7 +115,7 @@
       // green = category and rating right, yellow = category right only, red = category wrong
       var sq = S.guesses.map(function (g) { return game.isSolved(g) ? '\u{1F7E9}' : (game.isCorrect(g.c) ? '\u{1F7E8}' : '\u{1F7E5}'); });
       while (sq.length < cfg.maxGuesses) sq.push('⬜');
-      var head = 'Credible ' + puzzle.date + ' · ' + (S.status === 'solved' ? 'Solved' : 'Not solved');
+      var head = 'Credible ' + puzzle.date + ', ' + (S.status === 'solved' ? 'Solved' : 'Not solved');
       return head + '\n' + sq.join('') + ' ' + S.guesses.length + '/' + cfg.maxGuesses + '\n⏱ ' + game.fmtTime(S.elapsed);
     },
     reset: function () {
@@ -118,6 +130,12 @@
   setInterval(function () {
     var now = Date.now(), dt = now - last; last = now;
     if (S.status !== 'playing' || document.hidden) return;
+    if (!S.started) {
+      var help = S.windows.help;
+      if (!help || (help.open && !help.min)) return;     // still reading the instructions
+      begin();
+      return;
+    }
     S.elapsed += Math.min(dt, 2000);
     if (++saveCounter % 5 === 0) save();
     listeners.slice().forEach(function (fn) { fn('tick'); });

@@ -7,5 +7,5 @@ window.Credible.categories = [
   { id: 'imposter',      name: 'Imposter content',        icon: '\u{1F3AD}', def: 'Content that impersonates genuine sources, people or organizations.' },
   { id: 'manipulated',   name: 'Manipulated content',     icon: '\u{1F58C}', def: 'Genuine content that has been altered or edited to deceive, such as a doctored photo or video.' },
   { id: 'fabricated',    name: 'Fabricated content',      icon: '\u{1F9EA}', def: 'Content that is completely made up and designed to deceive or do harm.' },
-  { id: 'none',          name: 'No information disorder identified', icon: '✅', def: 'The post is accurately presented. Its claim, media and context hold up under checking.' }
+  { id: 'none',          name: 'No information disorder identified', icon: '', def: 'The post is accurately presented. Its claim, media and context hold up under checking.' }
 ];

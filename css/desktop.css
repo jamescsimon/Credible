@@ -89,7 +89,5 @@ button { font: inherit; cursor: pointer; }
 .cal-d.sel { background: #316ac5; color: #fff; }
 .cal-d.has::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #35a64a; }
 .cal-d.sel.has::after { background: #fff; }
-.cal-dot { color: #35a64a; }
 .cal-time { font: bold 20px 'Lucida Console', monospace; text-align: center; padding: 6px 0 2px; color: #0c47b8; }
-.cal-note { margin: 6px 8px 0; line-height: 1.4; color: #333; }
 .cal-btns { display: flex; justify-content: flex-end; gap: 6px; padding: 8px; } .cal-btns .xp-btn { min-width: 64px; }

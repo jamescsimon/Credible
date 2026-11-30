@@ -13,6 +13,10 @@ then open **http://localhost:8000**. This serves the app (port 8000) and the pag
 ## Why a proxy
 Most news sites refuse to appear inside an iframe (`X-Frame-Options` / `frame-ancestors`), and nothing in the iframe tag can override that. `proxy/server.js` fetches the page for the player, drops those headers, and rewrites links so each click stays inside the game. The proxied page also reports its real address back, so **every page the player reaches by clicking inside an article is recorded in History** and shown in the results.
 
+- Website links never open a new tab: the frame has no pop-up permission, and the proxy loads "new window" links, scripted pop-ups, Ctrl/middle clicks inside the game instead. Links inside third-party embeds (and, without the proxy, links that ask for a new tab) do nothing. Only **↗** and web searches open real tabs.
+- **Pop-ups:** through the proxy, cookie/consent banners and newsletter or notification pop-ups, and sign-in prompts that have a close button are hidden, and scrolling is restored. It recognises common consent tools and wording, so an unusual one may slip through. Paywalls and required sign-ins are deliberately left alone: choose articles that are free to read.
+- **Broken links:** a clicked link is listed in History at once, even if it is dead, slow or never loads; **⌂ Home** always reloads the article.
+- **Back / Forward / History:** Back returns to the page viewed before the current one. History never lists the same page twice in a row (addresses differing only by `http`/`https`, `www.`, a final slash or `#section` count as one page).
 - If the proxy is not running, the browser falls back to plain iframes: sites that allow embedding work, others stay blank (use the **↗** button to open them in a real tab). Links clicked inside those pages cannot be recorded.
 - Some sites put a bot check ("Just a moment…") in front of automated fetches. The proxy does not try to defeat those; it shows a message and the player can use **↗**. In a test, 5 of the 8 sites in the example sheet loaded (BuzzFeed, Breitbart, ScienceAlert, Climate.gov, VT Foreign Policy's other pages); vtforeignpolicy.com's article, Politico and AP showed the bot check. Pick sources that load, or accept ↗ for them.
 - The proxy refuses private-network addresses, only handles http(s), limits size and time, and never forwards cookies. It is still an open fetcher: **do not expose it publicly without access control**. The proxy must be on a different origin from the app (different port or host).
@@ -24,14 +28,15 @@ Most news sites refuse to appear inside an iframe (`X-Frame-Options` / `frame-an
   On localhost the game uses `localProxyUrl` (`node proxy/server.js`); anywhere else it uses `proxyUrl`. With neither reachable it loads pages directly and blocked sites stay blank (that is what a Pages copy shows until the Worker is set up).
 
 ## How it plays
-1. **Internet Browser**: the article is open. Read it, click links inside it, open **☰** for the *Links from the article* list and *History*, type a web address, or type words to search the web (the search opens in a real tab and the query is logged).
+1. **Internet Browser**: the article is open. Read it, click links inside it, open **☰** for *History*, type a web address, or type words to search the web (the search opens in a real tab and the query is logged).
 2. **Control Panel**: pick one of 8 categories **and** set the credibility slider (1-5), then press **Submit answer**. Both are part of the answer. Three guesses (investigating is free). Feedback says whether the category and the rating were right, and whether the real rating is higher or lower. A wrong category is ruled out; a right category with the wrong rating stays selectable; repeating the same category+rating is blocked. (`ratingTolerance` in `data/config.js` lets a near rating count; default 0 = exact.)
 3. A question can have **more than one correct category**; any of them is right. The results list them all.
 4. **Task Manager** opens when the puzzle ends: outcome, guesses, time, correct categories, credibility rating, reasoning, the sources (you can reopen them), and a spoiler-free copyable share result (🟩 both right, 🟨 category only, 🟥 wrong). The **Everyone** tab shows the averages and where you land on estimated bell curves (see below).
-5. **Time travel (testing):** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows ⏪ and the date, and finished games are **not** sent to the shared statistics. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
-6. **Alarm Clock** shows time played (a statistic only, no penalty), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions/Credits, and resets the demo.
+   The clock starts when the instructions are closed or the player does something, and pauses while the browser tab is hidden.
+5. **Time travel:** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows ⏪ and the date, and finished games count in the shared statistics for that day's question. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
+6. **Alarm Clock** shows time played (a statistic only, no penalty), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions, Credits and **Your Data** (the research notice and the sharing switch), and resets the demo.
 
-Windows can be dragged (they stay on-screen), minimized, closed and reopened. Progress, timer, browser history, window layout and sound settings persist in `localStorage`, per day.
+Windows can be dragged by their title bar (they stay on-screen), minimized, closed and reopened. The Internet Browser can also be resized by dragging any edge or corner. Progress, timer, browser history, window layout and sound settings persist in `localStorage`, per day.
 
 ## Writing questions (one table, one row per question)
 One sheet tab named `questions` (the example is `data/questions.csv`). Columns are found by their header text:
@@ -44,13 +49,31 @@ One sheet tab named `questions` (the example is `data/questions.csv`). Columns a
 | `Reasoning` (first) | why that classification is right (shown after the game) |
 | `Credibility (1-5)` | a number |
 | `Reasoning` (second) | why that credibility rating (shown after the game) |
-| `Supporting Clue` (as many columns as you like) | web addresses of pages that help (shown in the *Links from the article* list) |
-| `players_completed` | how many people have finished it (filled in by the script) |
+| `Supporting Clue` (as many columns as you like) | web addresses of pages that help (not shown while playing; listed with the results in Task Manager's *Sources* tab) |
+| `players_completed` | players who finished it (all the statistics are filled in by the script) |
 | `players_solved` | how many of them solved it |
-| `avg_guesses` | average tries so far |
-| `avg_time_sec` | average time in seconds so far |
+| `avg_guesses` | average guesses, finished players |
+| `avg_time_sec` | average play time in seconds, finished players |
+| `players_started` | players who started it |
+| `first_try_solved` | players who solved it with their first guess |
+| `avg_first_guess_sec` | average seconds before the first guess |
+| `avg_visits` | average times each player opened it |
+| `avg_pages_viewed` | average pages opened besides the article |
+| `avg_clues_found` | average `Supporting Clue` pages opened |
+| `avg_searches` | average web searches |
 
-The four statistics columns are maintained by the script; don't edit them. **The first two rows of `data/questions.csv` contain made-up sample numbers** so the Everyone tab has something to draw; set them to 0 before real use.
+Don't edit the statistics columns: they are calculated from the `users` tab.
+
+## Play data (the `users` tab)
+Created by the script, one row per player per puzzle:
+`player_id, puzzle_date, source, outcome, guess_count, guess_log, first_guess_sec, play_time_sec, visits, pages_viewed, clues_found, searches, first_visit, last_visit`.
+
+- `player_id` is a random ID kept in the browser's `localStorage`: it identifies a browser, not a person. Search words and visited addresses are never sent.
+- A row is updated as the player progresses (start, each guess, finish, leaving the tab, and about once a minute). Only the first finished attempt counts, even after *Reset demo*.
+- A failed upload is queued and retried; repeats update the same row, so nothing is counted twice.
+- Nothing is sent before the instructions are dismissed, when `sheetUrl` is empty, or when the player turns sharing off in **Start menu > Your Data**, which also explains the research project.
+- Visit trends: group rows by `puzzle_date`, `first_visit` or `last_visit`; `visits` counts return visits to a puzzle.
+- After editing or deleting `users` rows by hand, use the sheet's **Credible > Recalculate averages** menu.
 
 Only `http(s)` addresses are used. Unknown category names stop the game with a message listing the valid ones.
 
@@ -58,10 +81,10 @@ Only `http(s)` addresses are used. Unknown category names stop the game with a m
 1. Make a sheet with one tab named `questions` and import `data/questions.csv`.
 2. Extensions > Apps Script, paste `sheets/Code.gs`, Deploy > New deployment > Web app (execute as you, access: Anyone). Put the `/exec` URL in `sheetUrl` in `data/config.js`.
 
-That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers aren't exposed) and receives each finished game. The script adds 1 to `players_completed` and moves the averages with `new_avg = (old_avg × n + x) / (n + 1)`, so no per-player data is stored. The browser reports once per puzzle per browser.
+That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*.
 
 ### How the bell curve is made
-Only averages are stored, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (tries: 35% of the average, at least 0.5; time: 45% of the average, at least 10 s). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99%. It says so on the screen.
+The game receives only the question's averages, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (tries: 35% of the average, at least 0.5; time: 45% of the average, at least 10 s). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99%. It says so on the screen.
 
 ## Layout
 ```
@@ -78,7 +101,7 @@ data/ (config, categories, questions.csv)  proxy/ (server.js local, worker.js Cl
 - The articles are real third-party pages shown from their publishers' sites; Credible stores only their web addresses. The classifications and ratings are the course authors' own analysis.
 
 ## Tests run
-Headless Chrome (puppeteer-core) with real sites stubbed: question selection (rotation, wrap-around, multiple answers, blank clue cells), iframe attributes and sandbox, clue links, typed addresses, free-text search logging, `javascript:` rejection, back/forward/home, guesses and persistence, multi-category solve, results, sources, failed path, reset, stats reporting (once) and display, and a readable error for bad data. A second suite starts the proxy against a local page that sends `X-Frame-Options: DENY`: it renders, in-article link clicks and redirects are recorded in History with page titles, back works, fragment links stay put, the proxy-down fallback works, and private/non-http targets are refused. The proxy was also run against the real sites listed above.
+Headless Chrome (puppeteer-core) with real sites stubbed: question selection (rotation, wrap-around, multiple answers, blank clue cells), iframe attributes and sandbox, typed addresses, free-text search logging, `javascript:` rejection, back/forward/home, guesses and persistence, multi-category solve, results, sources, failed path, reset, statistics display, and a readable error for bad data. A second suite starts the proxy against a local page that sends `X-Frame-Options: DENY`: it renders, in-article link clicks and redirects are recorded in History with page titles, back works, fragment links stay put, the proxy-down fallback works, and private/non-http targets are refused. The proxy was also run against the real sites listed above.
 
 ## Known limitations
 - Sites with bot protection (see above) and heavily script-driven pages may not display correctly through the proxy; navigation done by a page's own JavaScript (not link clicks) isn't tracked.
@@ -87,5 +110,5 @@ Headless Chrome (puppeteer-core) with real sites stubbed: question selection (ro
 - Reading from the sheet and the stats web app is untested against a real Google deployment (only a local stand-in).
 - There is no hint per wrong category any more (the sheet format has no such column); wrong guesses get one generic message.
 - Background music (`images/alyzea - dream OS.mp3`, 17 MB) starts on the first click because browsers block autoplay. Confirm the track's license before sharing publicly.
-- Windows cannot be resized or maximized. Layout is built for desktop-size screens.
+- Only the Internet Browser can be resized, and no window has a maximize button. Layout is built for desktop-size screens.
 - Progress lives in this browser's `localStorage` only; clearing site data resets it.

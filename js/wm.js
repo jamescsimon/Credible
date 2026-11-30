@@ -1,4 +1,4 @@
-/* Window manager: focus/z-order, drag, minimize, close, reopen, keep-on-screen. */
+/* Window manager: focus/z-order, drag, resize, minimize, close, reopen, keep-on-screen. */
 (function (C) {
   var TASKBAR = 30, KEEP = 110; // px of a window that must stay reachable
   var defs = {}, els = {}, z = 10, activeId = null;
@@ -9,8 +9,10 @@
   function vh() { return window.innerHeight - TASKBAR; }
   function ws(id) { var S = C.state.get(); return S.windows[id] || (S.windows[id] = {}); }
 
+  /* The size the player chose (resizable windows only), else the default; never larger than the screen. */
   function size(d) {
-    return { w: Math.min(d.w, vw() - 12), h: Math.min(d.h, vh() - 12) };
+    var s = d.resizable ? ws(d.id) : {};
+    return { w: s.w ? Math.min(s.w, vw()) : Math.min(d.w, vw() - 12), h: s.h ? Math.min(s.h, vh()) : Math.min(d.h, vh() - 12) };
   }
   function clamp(id) {
     var el = els[id], s = ws(id), d = size(defs[id]);
@@ -67,26 +69,68 @@
       if (!e.target.closest('.tb-btn')) minimize(d.id);
     });
     drag(d.id);
+    if (d.resizable) resizers(d.id);
 
     d.build(el.querySelector('.winbody'), el);
     clamp(d.id);
     render(d.id);
   }
 
+  /* Follow the pointer from a press on `handle` until release, reporting the distance moved. Embedded pages stop taking
+     the pointer meanwhile, so a fast movement over a frame is not lost to it. */
+  function track(id, handle, e, onMove) {
+    var el = els[id], sx = e.clientX, sy = e.clientY;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    el.classList.add('dragging'); layer.classList.add('busy');
+    function move(ev) { onMove(ev.clientX - sx, ev.clientY - sy); }
+    function up() {
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('lostpointercapture', up);
+      el.classList.remove('dragging'); layer.classList.remove('busy'); C.state.save();
+    }
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up);
+    handle.addEventListener('lostpointercapture', up);   // also covers a cancelled pointer
+  }
+
   function drag(id) {
-    var el = els[id], bar = el.querySelector('.titlebar');
+    var bar = els[id].querySelector('.titlebar');
     bar.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.tb-btn') || e.button !== 0) return;
-      var s = ws(id), sx = e.clientX, sy = e.clientY, ox = s.x, oy = s.y;
-      bar.setPointerCapture(e.pointerId);
-      el.classList.add('dragging');
-      function move(ev) { s.x = ox + ev.clientX - sx; s.y = oy + ev.clientY - sy; clamp(id); }
-      function up() {
-        bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up);
-        bar.removeEventListener('pointercancel', up);
-        el.classList.remove('dragging'); C.state.save();
-      }
-      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+      var s = ws(id), ox = s.x, oy = s.y;
+      track(id, bar, e, function (dx, dy) { s.x = ox + dx; s.y = oy + dy; clamp(id); });
+    });
+  }
+
+  /* Handles on all four edges and corners; the letters say which sides a handle moves. */
+  function resizers(id) {
+    var el = els[id], d = defs[id];
+    ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (dir) {
+      var h = document.createElement('div');
+      h.className = 'rs rs-' + dir;
+      h.setAttribute('aria-hidden', 'true');
+      el.appendChild(h);
+      h.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        var s = ws(id), ox = s.x, oy = s.y, ow = el.offsetWidth, oh = el.offsetHeight;
+        // `room` is how far this side can grow before leaving the screen
+        function fit(v, min, room, screen) { return Math.max(Math.min(min, screen), Math.min(v, Math.max(room, min), screen)); }
+        track(id, h, e, function (dx, dy) {
+          if (/[ew]/.test(dir)) {
+            var west = dir.indexOf('w') !== -1;
+            s.w = fit(west ? ow - dx : ow + dx, d.minW || 150, Math.max(ow, west ? ox + ow : vw() - ox), vw());
+            if (west) s.x = ox + ow - s.w;
+            el.style.width = s.w + 'px';
+          }
+          if (/[ns]/.test(dir)) {
+            var north = dir.indexOf('n') !== -1;
+            s.h = fit(north ? oh - dy : oh + dy, d.minH || 100, Math.max(oh, north ? oy + oh : vh() - oy), vh());
+            if (north) s.y = oy + oh - s.h;
+            el.style.height = s.h + 'px';
+          }
+          clamp(id);
+        });
+      });
     });
   }
 

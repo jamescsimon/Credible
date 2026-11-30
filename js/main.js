@@ -5,19 +5,22 @@
 
   // ---- Windows ----
   C.wm.define({ id: 'browser', title: 'Internet Browser', icon: '<span class="mini">' + I.browser + '</span>', w: 780, h: 580, open: true,
+    resizable: true, minW: 420, minH: 260,
     pos: function (vw, vh, s) { return { x: Math.min(100, Math.max(8, vw - s.w - 8)), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.browser.build });
   C.wm.define({ id: 'control', title: 'Control Panel', icon: '<span class="mini">' + I.control + '</span>', w: 560, h: 560, open: true,
     pos: function (vw, vh, s) { return { x: Math.max(8, vw - s.w - 24), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.controlPanel.build });
   C.wm.define({ id: 'taskmgr', title: 'Task Manager', icon: '<span class="mini">' + I.taskmgr + '</span>', w: 480, h: 440,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.taskManager.build });
-  C.wm.define({ id: 'timer', title: 'Alarm Clock', icon: '<span class="mini">' + I.clock + '</span>', w: 190, h: 118, widget: true, open: true,
+  C.wm.define({ id: 'timer', title: 'Alarm Clock', icon: '<span class="mini">' + I.clock + '</span>', w: 190, h: 103, autoHeight: true, widget: true, open: true,
     pos: function (vw, vh, s) { return { x: 16, y: vh - s.h - 12 }; }, build: C.widgets.buildTimer });
-  C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 168, widget: true, open: true,
+  C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 148, autoHeight: true, widget: true, open: true,
     pos: function (vw, vh, s) { return { x: vw - s.w - 16, y: vh - s.h - 12 }; }, build: C.widgets.buildMedia });
-  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 460, open: !S.welcomed,
+  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 272, autoHeight: true, open: !S.welcomed,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.info.buildHelp });
-  C.wm.define({ id: 'credits', title: 'Credits', icon: '<span class="mini">' + I.credits + '</span>', w: 460, h: 420,
+  C.wm.define({ id: 'credits', title: 'Credits', icon: '<span class="mini">' + I.credits + '</span>', w: 460, h: 468,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2 + 30, y: Math.max(8, (vh - s.h) / 2 + 20) }; }, build: C.info.buildCredits });
+  C.wm.define({ id: 'privacy', title: 'Data', icon: '<span class="mini">' + I.info + '</span>', w: 480, h: 500,
+    pos: function (vw, vh, s) { return { x: (vw - s.w) / 2 - 30, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.info.buildPrivacy });
   S.welcomed = true;
 
   // ---- Desktop icons ----
@@ -36,7 +39,7 @@
   // ---- Start menu ----
   var menu = $('start-menu'), sb = $('start-btn');
   var left = [['browser', 'Internet Browser', I.browser], ['control', 'Control Panel', I.control], ['taskmgr', 'Task Manager', I.taskmgr], ['media', 'Media Player', I.media], ['timer', 'Alarm Clock', I.clock]];
-  var right = [['help', 'Instructions', I.info], ['credits', 'Credits', I.credits]];
+  var right = [['help', 'Instructions', I.info], ['credits', 'Credits', I.credits], ['privacy', 'Data', I.info]];
   function items(list) { return list.map(function (a) { return '<li><button type="button" data-open="' + a[0] + '"><span class="mini">' + a[2] + '</span>' + a[1] + '</button></li>'; }).join(''); }
   $('sm-apps').innerHTML = items(left);
   $('sm-system').innerHTML = items(right);

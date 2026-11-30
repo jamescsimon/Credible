@@ -1,5 +1,5 @@
 /* Taskbar clock -> "Date and Time Properties" calendar. Picking a day "time travels": the game reloads with that day's question
-   (?date=YYYY-MM-DD). For testing; games played on another day are never reported to the shared statistics. */
+   (?date=YYYY-MM-DD). Games played on another day count in the shared statistics like any other. */
 (function (C) {
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -19,9 +19,6 @@
     el.querySelector('.cal-grid').innerHTML = cells;
     el.querySelector('.cal-m').value = st.m;
     el.querySelector('.cal-y').value = st.y;
-    el.querySelector('.cal-note').innerHTML = C.timeTravel
-      ? '⏪ <b>Time travel:</b> viewing ' + C.view + '. Games played on another day are not sent to the shared statistics.'
-      : 'Pick a day to load that day’s question (for testing). <span class="cal-dot">●</span> = a question is playable that day.';
     el.querySelector('.cal-go').disabled = st.sel === C.view;
   }
 
@@ -57,7 +54,6 @@
       '<div class="cal-week"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
       '<div class="cal-grid"></div></fieldset>' +
       '<fieldset class="cal-field cal-clock"><legend>Time</legend><div class="cal-time">--:--:--</div></fieldset></div>' +
-      '<div class="cal-note small"></div>' +
       '<div class="cal-btns"><button type="button" class="xp-btn" data-a="today">Today</button><button type="button" class="xp-btn cal-go" data-a="go">OK</button><button type="button" class="xp-btn" data-a="close">Cancel</button></div>';
     document.body.appendChild(el);
 
