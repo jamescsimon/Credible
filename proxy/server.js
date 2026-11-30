@@ -79,7 +79,14 @@ function closable(el){
   if(el.querySelector(CLOSER))return true;
   return Array.prototype.some.call(el.querySelectorAll('button,a,[role=button]'),function(b){return CLOSEWORD.test((b.innerText||'').trim());});
 }
-var removed=false,waiting=false;
+var removed=false,waiting=false,clicked=0;
+addEventListener('click',function(e){if(e.isTrusted)clicked=Date.now()},true);
+function overlay(el){ // a large box over the page with its own close button, e.g. a full-screen advert
+  var r=el.getBoundingClientRect();
+  if(r.width*r.height<innerWidth*innerHeight*0.35||!closable(el))return false;
+  if(Date.now()-clicked<3000)el.credibleWanted=true;   // the player opened it (a menu, an enlarged picture)
+  return !el.credibleWanted;
+}
 function hide(el){el.style.setProperty('display','none','important');removed=true;}
 function sweep(){
   waiting=false;
@@ -94,11 +101,12 @@ function sweep(){
     if(!(s.position==='fixed'||(s.position==='sticky'&&s.bottom==='0px')||el.matches(DIALOG)))continue;
     if(el.querySelector('article,main,h1,nav'))continue;   // that is the page itself, not a pop-up
     var text=(el.innerText||'').trim();
-    if(!text){blank.push(el);continue;}
+    if(!text){if(overlay(el))hide(el);else blank.push(el);continue;}
     if(PAYWALL.test(text)){paywall=true;continue;}
     if(text.length>6000||el.querySelectorAll('a').length>40)continue;
     if(COOKIE.test(text)||(PROMO.test(text)&&el.querySelector('input,button')))hide(el);
     else if(SIGNIN.test(text)){if(closable(el))hide(el);else paywall=true;}   // no way to close it: it is a wall
+    else if(overlay(el))hide(el);
   }
   if(!removed||paywall)return;
   blank.forEach(function(el){ // the dimmed sheet left behind a pop-up
