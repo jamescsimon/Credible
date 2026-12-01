@@ -1,13 +1,16 @@
 /* Instructions, Credits and Your Data windows (opened from the Start menu). */
 (function (C) {
   C.info = {
+    /* Shared with intro.js, which shows this window before the app has started. */
+    helpWindow: { title: 'Instructions', w: 460, h: 272,
+      pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; } },
     buildHelp: function (body) {
       body.classList.add('doc');
       body.innerHTML =
         '<h2><img src="images/retrobar/help.png" width="16" height="16" alt=""> How to play Credible</h2>' +
         '<ol><li><b>Investigate</b> the article in the Internet Browser. Follow links or search the web.</li>' +
         '<li><b>Answer</b> in the Control Panel: pick a category and a credibility rating. The right category solves it; if several categories fit, any one counts.</li>' +
-        '<li>You get <b>' + C.game.max + ' guesses</b>. Afterwards, the Task Manager shows your score, the reasoning and sources.</li></ol>' +
+        '<li>You get <b>' + C.config.maxGuesses + ' guesses</b>. Afterwards, the Task Manager shows your score, the reasoning and sources.</li></ol>' +
         '<ul><li>Blank page? Open it in a new tab with <b>↗</b>.</li>' +
         '<li>To play another day, click the taskbar clock.</li></ul>';    },
     buildPrivacy: function (body) {

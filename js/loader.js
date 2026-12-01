@@ -4,8 +4,9 @@
    Source: config.sheetUrl (Apps Script web app, returns that day's row) or config.localFile (a CSV of the same table). */
 (function (C) {
   var cfg = C.config, BUILD = Date.now();
-  var APP = ['js/state.js', 'js/stats.js', 'js/sound.js', 'js/icons.js', 'js/wm.js', 'js/apps/browser.js', 'js/apps/control.js',
-    'js/apps/taskmgr.js', 'js/apps/widgets.js', 'js/apps/info.js', 'js/apps/calendar.js', 'js/main.js'];
+  var INTRO = ['js/icons.js', 'js/apps/info.js', 'js/intro.js'];   // needed for the instructions, before the question arrives
+  var APP = ['js/state.js', 'js/stats.js', 'js/sound.js', 'js/wm.js', 'js/apps/browser.js', 'js/apps/control.js',
+    'js/apps/taskmgr.js', 'js/apps/widgets.js', 'js/apps/calendar.js', 'js/main.js'];
 
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var str = function (v) { return v === undefined || v === null ? '' : String(v).trim(); };
@@ -143,10 +144,17 @@
   }
 
   show('Loading today’s question…');
+  // the question loads while the player reads the instructions
+  var failed = false;
+  var intro = new Promise(function (done) {
+    inject(INTRO.slice(), function () { if (!failed) C.intro.show(); done(); });
+  });
   load().then(function (p) {
     C.puzzle = p;
-    inject(APP.slice(), function () { document.getElementById('boot').hidden = true; });
+    intro.then(function () { inject(APP.slice(), function () { document.getElementById('boot').hidden = true; }); });
   }, function (e) {
+    failed = true;
+    if (C.intro) C.intro.take();
     var file = location.protocol === 'file:';
     show('<b>' + (e.firstDate ? 'Nothing to play yet' : 'Couldn’t load the question of the day.') + '</b><p>' + esc(e.message) + '</p>' +
       (e.firstDate ? '<p><a href="?date=' + esc(e.firstDate) + '" style="color:#fff">Go to ' + esc(e.firstDate) + '</a></p>' : '') +

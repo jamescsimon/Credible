@@ -24,8 +24,9 @@
     pos: function (vw, vh, s) { return { x: 16, y: vh - s.h - 12 }; }, build: C.widgets.buildTimer });
   C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 148, autoHeight: true, widget: true,
     pos: function (vw, vh, s) { return { x: vw - s.w - 16, y: vh - s.h - 12 }; }, build: C.widgets.buildMedia });
-  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 272, autoHeight: true, open: !S.welcomed, onDismiss: openDesktop,
-    pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.info.buildHelp });
+  var help = C.info.helpWindow;
+  C.wm.define({ id: 'help', title: help.title, icon: '<span class="mini">' + I.info + '</span>', w: help.w, h: help.h, autoHeight: true, open: !S.welcomed, onDismiss: openDesktop,
+    pos: help.pos, build: C.info.buildHelp });
   C.wm.define({ id: 'credits', title: 'Credits', icon: '<span class="mini">' + I.credits + '</span>', w: 460, h: 468,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2 + 30, y: Math.max(8, (vh - s.h) / 2 + 20) }; }, build: C.info.buildCredits });
   C.wm.define({ id: 'privacy', title: 'Data', icon: '<span class="mini">' + I.info + '</span>', w: 480, h: 500,
@@ -92,5 +93,9 @@
   if (C.game.isOver() && !S.resultSeen) { S.resultSeen = true; C.wm.open('taskmgr'); }
 
   C.wm.initialFocus();
+  // take over from the instructions shown while loading
+  var intro = C.intro.take();
+  if (intro === 'reading') C.wm.open('help', true);
+  else if (intro && S.desktopPending) C.wm[intro]('help');   // already dismissed: open the desktop now
   C.state.save();
 })(window.Credible);
