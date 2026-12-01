@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 260" width="270" height="260">
+  <!-- Faded clipboard, tick and pen in the corner of the Control Panel -->
+  <g fill="#fff">
+    <path d="M52 62 196 34l30 196-146 26z" fill-opacity=".07"/>
+    <path d="M70 84l106-20 22 146-108 19z" fill-opacity=".05"/>
+    <path d="M85 135l22-12 22 36c18-32 40-58 68-78l6 7c-28 30-50 66-66 107l-16 3z" fill-opacity=".12"/>
+    <path d="M172 178l20-24 74-42 4 22-70 42z" fill-opacity=".11"/>
+    <path d="M172 178l-14 13 22-2z" fill-opacity=".16"/>
+  </g>
+</svg>

@@ -37,10 +37,26 @@ On a first visit only the **Instructions** window is open. Minimizing or closing
 3. A question can have **more than one correct category**; any of them is right. The results list them all.
 4. **Task Manager** opens when the puzzle ends: the **Result** tab is laid out like the XP Performance page: time and score gauges, each beside an estimated bell curve showing where you land among all players (see below), then correct categories, credibility rating, a score breakdown and a spoiler-free copyable share result (🟩 right category, 🟥 wrong, then the score and time). The **Explanation** tab gives the reasoning followed by the sources (you can reopen them).
    The clock starts when the instructions are closed or the player does something, and pauses while the browser tab is hidden.
-5. **Time travel:** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows ⏪ and the date, and finished games count in the shared statistics for that day's question. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
+5. **Time travel:** click the clock in the taskbar. A Windows XP "Date and Time Properties" calendar opens; pick a day and OK to load that day's question (`?date=YYYY-MM-DD`). Days with a question have a dot. While time-travelling the clock shows the date, and finished games count in the shared statistics for that day's question. Progress is saved per day. A day before the first question's date shows "unlocks on…" with a link.
 6. **Alarm Clock** shows time played (it counts against the score, see below), **Media Player** has the music and mute/volume, the **Start menu** reopens windows, shows Instructions, Credits and **Your Data** (the research notice and the sharing switch), and resets the demo.
 
 Windows can be dragged by their title bar (they stay on-screen), minimized, closed and reopened. The Internet Browser can also be resized by dragging any edge or corner. Progress, timer, browser history, window layout and sound settings persist in `localStorage`, per day.
+
+## Category icons
+The Control Panel shows one icon per information disorder, loaded from `images/disorder-icons/`. To use a finished icon, **replace the placeholder file, keeping its name exactly** (all lowercase, hyphens, `.png`; GitHub Pages is case-sensitive):
+
+| File name | Button it appears on |
+|---|---|
+| `satire.png` | Satire or parody |
+| `false-connection.png` | False connection |
+| `misleading.png` | Misleading content |
+| `false-context.png` | False context |
+| `imposter.png` | Imposter content |
+| `manipulated.png` | Manipulated content |
+| `fabricated.png` | Fabricated content |
+| `none.png` | No information disorder identified |
+
+Use square PNGs with a transparent background, ideally 96×96 pixels (they are shown at 44×44). The eight files are currently the same "?" placeholder. No code changes are needed; reload the page after swapping them. Each name is the category's `id` in `data/categories.js`.
 
 ## Scoring
 Every score is between 0 and 1000. The numbers are in `scoring` in `data/config.js`.
@@ -138,14 +154,14 @@ The game receives only the question's averages, not every player's score, so the
 ## Layout
 ```
 index.html  css/  js/ (loader, csv, state, stats, wm, sound, icons, main, apps/* incl. calendar)
-data/ (config, categories, questions.csv)  proxy/ (server.js local, worker.js Cloudflare)  sheets/Code.gs  images/  licenses/
+data/ (config, categories, questions.csv)  proxy/ (server.js local, worker.js Cloudflare)  sheets/Code.gs  images/ (incl. disorder-icons/)  licenses/
 ```
 
 ## Assets and licenses
 - Music: "dream OS" by alyzea, https://www.youtube.com/watch?v=pr6t6AJ6lho (rights remain with the artist).
 - `images/retrobar/help.png` is copied from RetroBar (Apache-2.0). License texts are in `licenses/`.
 - `images/*` (wallpaper, taskbar, Start button) were already provided in this project.
-- Application icons, window chrome and category icons (emoji) are drawn with SVG/CSS/Unicode.
+- Application icons, window chrome and the Control Panel toolbar and watermark are drawn with SVG/CSS/Unicode. The category icons in `images/disorder-icons/` are temporary placeholders (see *Category icons*).
 - Windows XP is a trademark of Microsoft; this is an unofficial educational homage.
 - The articles are real third-party pages shown from their publishers' sites; Credible stores only their web addresses. The classifications and ratings are the course authors' own analysis.
 

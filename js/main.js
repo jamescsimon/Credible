@@ -16,7 +16,7 @@
   C.wm.define({ id: 'browser', title: 'Internet Browser', icon: '<span class="mini">' + I.browser + '</span>', w: 780, h: 580,
     resizable: true, minW: 420, minH: 260,
     pos: function (vw, vh, s) { return { x: Math.min(100, Math.max(8, vw - s.w - 8)), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.browser.build });
-  C.wm.define({ id: 'control', title: 'Control Panel', icon: '<span class="mini">' + I.control + '</span>', w: 560, h: 560,
+  C.wm.define({ id: 'control', title: 'Control Panel', icon: '<span class="mini">' + I.control + '</span>', w: 660, h: 640,
     pos: function (vw, vh, s) { return { x: Math.max(8, vw - s.w - 24), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.controlPanel.build });
   C.wm.define({ id: 'taskmgr', title: 'Task Manager', icon: '<span class="mini">' + I.taskmgr + '</span>', w: 600, h: 660,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.taskManager.build });
@@ -76,7 +76,7 @@
     var d = new Date(), h = d.getHours() % 12 || 12, m = d.getMinutes();
     var t = h + ':' + (m < 10 ? '0' : '') + m + ' ' + (d.getHours() < 12 ? 'AM' : 'PM');
     // while time-travelling, show the day being played so it is never a surprise
-    $('tray-clock').textContent = (C.timeTravel ? '⏪ ' + C.view.slice(5).replace('-', '/') + ' · ' : '') + t;
+    $('tray-clock').textContent = (C.timeTravel ? '' + C.view.slice(5).replace('-', '/') + ' · ' : '') + t;
     $('tray-clock').classList.toggle('tt', C.timeTravel);
     $('tray-clock').title = C.timeTravel ? 'Time travel: playing ' + C.view + '. Click to change the day.' : 'Date and time (click to change day)';
   }

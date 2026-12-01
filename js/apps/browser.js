@@ -79,6 +79,17 @@
     old.replaceWith(f);
   }
 
+  /* What the History tab lists: each page or search once, newest first. Only a view, b.log (read by stats) is not changed. */
+  function uniqueEntries(log) {
+    var seen = Object.create(null), list = [];
+    for (var i = log.length - 1; i >= 0; i--) {
+      var h = log[i], key = h.k + ' ' + (h.k === 'visit' ? pageKey(h.v) : h.v);
+      if (!seen[key]) list.push(seen[key] = { k: h.k, v: h.v, t: h.t });
+      else if (!seen[key].t) seen[key].t = h.t;          // the newest visit may not have reported its title
+    }
+    return list;
+  }
+
   function render() {
     var b = B(), u = cur(b);
     els.back.disabled = b.i <= 0; els.fwd.disabled = b.i >= b.stack.length - 1;
@@ -95,11 +106,12 @@
     els.body.classList.toggle('noside', !b.side);
     els.panel.setAttribute('aria-pressed', String(!!b.side));
 
-    var hist = b.log.slice().reverse().map(function (h) {
+    var entries = uniqueEntries(b.log);
+    var hist = entries.map(function (h) {
       return h.k === 'search' ? '<li class="br-h"><span class="br-hi"></span> ' + esc(h.v) + '</li>'
         : '<li class="br-h"><button type="button" class="br-link" data-hist="' + esc(h.v) + '" title="' + esc(h.v) + '"><span class="br-hi"></span> ' + esc(h.t ? h.t.slice(0, 60) : label(h.v)) + '</button></li>';
     }).join('');
-    els.side.innerHTML = '<h4>History <span class="muted small">(' + b.log.length + ')</span></h4><ul>' + hist + '</ul>';
+    els.side.innerHTML = '<h4>History <span class="muted small">(' + entries.length + ')</span></h4><ul>' + hist + '</ul>';
     C.wm.setTitle('browser', label(u) + ' - Internet Browser');
   }
 
