@@ -151,6 +151,7 @@
   });
   load().then(function (p) {
     C.puzzle = p;
+    try { localStorage.setItem('credible:day:' + C.view, p.date); } catch (e) { /* storage unavailable */ }   // read by intro.js
     intro.then(function () { inject(APP.slice(), function () { document.getElementById('boot').hidden = true; }); });
   }, function (e) {
     failed = true;

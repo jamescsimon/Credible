@@ -7,7 +7,8 @@
   /* Players who have already put the instructions away for this day just see the loading screen. */
   function returning() {
     try {
-      var s = JSON.parse(localStorage.getItem('credible:' + C.view + ':' + C.view));
+      var day = localStorage.getItem('credible:day:' + C.view) || C.view;   // a day without its own question plays an earlier one
+      var s = JSON.parse(localStorage.getItem('credible:' + day + ':' + day));
       return !!(s && s.welcomed && !s.desktopPending);
     } catch (e) { return false; }
   }
