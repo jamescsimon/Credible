@@ -125,6 +125,97 @@ addEventListener('load',hello);
 })();</script>`;
 }
 
+/* PDFs. The frame's sandbox rules out the browser's own PDF viewer, so this page draws the file with PDF.js (from a CDN).
+   It asks the proxy for the file itself with &pdf=1. Links in the PDF are ordinary <a> elements, so clientScript handles them. */
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const PDF_PAGE = String.raw`<style>
+body{margin:0;background:#808080;font:13px Tahoma,Arial,sans-serif;color:#222}
+#bar{position:sticky;top:0;left:0;z-index:2;display:flex;gap:6px;align-items:center;padding:4px 8px;background:#ece9d8;border-bottom:1px solid #aca899}
+#bar button{font:inherit;min-width:28px}
+#pages{width:max-content;min-width:calc(100% - 16px);padding:8px}
+.pg{position:relative;margin:0 auto 8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pg canvas{display:block;width:100%;height:100%}
+.textLayer{position:absolute;inset:0;overflow:clip;line-height:1;transform-origin:0 0;text-size-adjust:none}
+.textLayer span,.textLayer br{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text}
+.textLayer ::selection{background:rgba(0,90,255,.3)}
+.ln{position:absolute;z-index:1;cursor:pointer}
+</style></head><body><div id="bar"><button type="button" id="out" title="Zoom out">−</button><button type="button" id="in" title="Zoom in">+</button><span id="msg">Loading PDF…</span></div><div id="pages"></div>
+<script>(async function(){
+var msg=document.getElementById('msg'),box=document.getElementById('pages'),lib,doc,pages=[],zoom=1,width=0,seen;
+function clear(p){if(p.job&&p.job.task)p.job.task.cancel();p.job=null;p.div.textContent='';}
+async function jump(dest){
+  try{if(typeof dest==='string')dest=await doc.getDestination(dest);
+  var i=typeof dest[0]==='object'?await doc.getPageIndex(dest[0]):dest[0];pages[i].div.scrollIntoView();}catch(e){}
+}
+async function draw(p){ // only pages near the screen are drawn, so long files stay light
+  var job=p.job={},vp=p.page.getViewport({scale:p.scale}),d=Math.min(devicePixelRatio||1,2),c=document.createElement('canvas');
+  c.width=Math.floor(vp.width*d);c.height=Math.floor(vp.height*d);p.div.appendChild(c);
+  try{
+    job.task=p.page.render({canvasContext:c.getContext('2d'),viewport:vp,transform:[d,0,0,d,0,0]});
+    await job.task.promise;
+    var text=await p.page.getTextContent(),notes=await p.page.getAnnotations();
+    if(p.job!==job)return;
+    var t=document.createElement('div');t.className='textLayer';p.div.appendChild(t);
+    await new lib.TextLayer({textContentSource:text,container:t,viewport:vp}).render();
+    if(p.job!==job)return;
+    notes.forEach(function(n){
+      var web=/^https?:/i.test(n.url||'');
+      if(n.subtype!=='Link'||!(web||n.dest))return;
+      var r=vp.convertToViewportRectangle(n.rect),a=document.createElement(web?'a':'div');
+      a.className='ln';
+      a.style.left=Math.min(r[0],r[2])+'px';a.style.top=Math.min(r[1],r[3])+'px';
+      a.style.width=Math.abs(r[2]-r[0])+'px';a.style.height=Math.abs(r[3]-r[1])+'px';
+      if(web){a.href=n.url;a.title=n.url;}else a.onclick=function(){jump(n.dest);};
+      p.div.appendChild(a);
+    });
+  }catch(e){} // a cancelled drawing ends up here
+}
+function layout(){ // fit the window's width (up to a readable size), then apply the zoom
+  if(seen)seen.disconnect();
+  width=innerWidth;
+  seen=new IntersectionObserver(function(list){list.forEach(function(x){
+    var p=pages[x.target.dataset.i];
+    if(!x.isIntersecting)clear(p);else if(!p.job)draw(p);
+  });},{rootMargin:'600px'});
+  pages.forEach(function(p){
+    clear(p);
+    var one=p.page.getViewport({scale:1});
+    p.scale=Math.min(Math.max(width-36,200)/one.width,1.6)*zoom;
+    p.div.style.width=Math.floor(one.width*p.scale)+'px';p.div.style.height=Math.floor(one.height*p.scale)+'px';
+    p.div.style.setProperty('--scale-factor',p.scale);
+    seen.observe(p.div);
+  });
+}
+function setZoom(f){
+  var at=scrollY/document.documentElement.scrollHeight;
+  zoom=Math.min(Math.max(zoom*f,0.5),4);layout();
+  scrollTo(scrollX,at*document.documentElement.scrollHeight);
+}
+try{
+  lib=await import(PDFJS+'legacy/build/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';
+  var res=await fetch(FILE);
+  if(!res.ok)throw new Error();
+  doc=await lib.getDocument({data:new Uint8Array(await res.arrayBuffer()),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/',isEvalSupported:false}).promise;
+  for(var i=0;i<doc.numPages;i++){
+    var div=document.createElement('div');div.className='pg';div.dataset.i=i;
+    pages.push({page:await doc.getPage(i+1),div:div});box.appendChild(div);
+  }
+  msg.textContent=doc.numPages+(doc.numPages===1?' page':' pages');
+  layout();
+  document.getElementById('in').onclick=function(){setZoom(1.25);};
+  document.getElementById('out').onclick=function(){setZoom(0.8);};
+  var timer;addEventListener('resize',function(){clearTimeout(timer);timer=setTimeout(function(){if(innerWidth&&innerWidth!==width)layout();},200);});
+}catch(e){msg.textContent='This PDF could not be shown. Try the ↗ button to open it in a new browser tab.';}
+})();</script></body></html>`;
+
+function pdfViewer(proxyBase, realUrl) {
+  let name = realUrl.split(/[?#]/)[0].split('/').filter(Boolean).pop();
+  try { name = decodeURIComponent(name); } catch (e) { /* keep it as written */ }
+  const vars = '<script>var PDFJS=' + jsStr(PDFJS) + ',FILE=' + jsStr(proxyBase + '/?pdf=1&url=' + encodeURIComponent(realUrl)) + ';</script>';
+  return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title>' + clientScript(proxyBase, realUrl) + vars + PDF_PAGE;
+}
+
 function decode(buf, ct) {
   let cs = (/charset=([\w-]+)/i.exec(ct || '') || [])[1];
   if (!cs) cs = (/<meta[^>]+charset=["']?([\w-]+)/i.exec(new TextDecoder('latin1').decode(buf.slice(0, 4096))) || [])[1];
@@ -165,7 +256,12 @@ export default {
       if (buf.length > MAX_BYTES) return page(413, 'That file is too large.', url.href);
       const headers = new Headers({ 'cache-control': 'no-store' });
       const isHtml = /^text\/html|application\/xhtml/i.test(ct);
-      if (/^application\/pdf/i.test(ct)) return page(200, 'PDF files can’t be shown inside the game.', url.href);
+      const isPdf = res.ok && (/^application\/(x-)?pdf/i.test(ct) || (/octet-stream/i.test(ct) && new TextDecoder('latin1').decode(buf.slice(0, 5)) === '%PDF-'));
+      if (isPdf) {
+        if (here.searchParams.has('pdf')) { headers.set('content-type', 'application/pdf'); headers.set('x-content-type-options', 'nosniff'); return new Response(buf, { headers }); }
+        headers.set('content-type', 'text/html; charset=utf-8');
+        return new Response(pdfViewer(self, url.href), { headers });
+      }
       if (res.status >= 400 && (!isHtml || !new TextDecoder('latin1').decode(buf).trim()))
         return page(res.status, 'The site says this page is not available (error ' + res.status + '). Hmm suspicious...', url.href);
       if (isHtml) {
