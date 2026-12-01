@@ -150,11 +150,11 @@
     activeId = id; els[id].style.zIndex = ++z;
     renderAll();
   }
-  function open(id) {
+  function open(id, quiet) {
     var s = ws(id), was = s.open && !s.min;
     s.open = true; s.min = false;
     clamp(id); render(id); focus(id);
-    if (!was) C.sound.play('open');
+    if (!was && !quiet) C.sound.play('open');
     if (defs[id].onOpen) defs[id].onOpen();
     C.state.save();
   }
@@ -169,11 +169,13 @@
       if (st.open && !st.min && +els[k].style.zIndex > tz) { tz = +els[k].style.zIndex; top = k; }
     });
     if (top) focus(top);
+    if (defs[id].onDismiss) defs[id].onDismiss();
   }
   function close(id) {
     var s = ws(id); s.open = false; s.min = false;
     if (activeId === id) activeId = null;
     renderAll(); C.state.save();
+    if (defs[id].onDismiss) defs[id].onDismiss();
   }
   function setTitle(id, t) {
     els[id].querySelector('.t-text').textContent = t;

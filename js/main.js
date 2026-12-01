@@ -4,18 +4,27 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---- Windows ----
-  C.wm.define({ id: 'browser', title: 'Internet Browser', icon: '<span class="mini">' + I.browser + '</span>', w: 780, h: 580, open: true,
+  // A first visit shows only the instructions; minimizing or closing them the first time opens the rest of the desktop.
+  if (!S.welcomed) S.desktopPending = true;
+  function openDesktop() {
+    if (!S.desktopPending) return;
+    S.desktopPending = false;
+    // the browser goes last so it ends up focused, in front of the others
+    ['control', 'timer', 'media', 'browser'].forEach(function (id) { C.wm.open(id, true); });
+    C.sound.play('open');
+  }
+  C.wm.define({ id: 'browser', title: 'Internet Browser', icon: '<span class="mini">' + I.browser + '</span>', w: 780, h: 580,
     resizable: true, minW: 420, minH: 260,
     pos: function (vw, vh, s) { return { x: Math.min(100, Math.max(8, vw - s.w - 8)), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.browser.build });
-  C.wm.define({ id: 'control', title: 'Control Panel', icon: '<span class="mini">' + I.control + '</span>', w: 560, h: 560, open: true,
+  C.wm.define({ id: 'control', title: 'Control Panel', icon: '<span class="mini">' + I.control + '</span>', w: 560, h: 560,
     pos: function (vw, vh, s) { return { x: Math.max(8, vw - s.w - 24), y: Math.max(8, (vh - s.h) / 2 - 10) }; }, build: C.controlPanel.build });
   C.wm.define({ id: 'taskmgr', title: 'Task Manager', icon: '<span class="mini">' + I.taskmgr + '</span>', w: 600, h: 660,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.taskManager.build });
-  C.wm.define({ id: 'timer', title: 'Alarm Clock', icon: '<span class="mini">' + I.clock + '</span>', w: 190, h: 103, autoHeight: true, widget: true, open: true,
+  C.wm.define({ id: 'timer', title: 'Alarm Clock', icon: '<span class="mini">' + I.clock + '</span>', w: 190, h: 103, autoHeight: true, widget: true,
     pos: function (vw, vh, s) { return { x: 16, y: vh - s.h - 12 }; }, build: C.widgets.buildTimer });
-  C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 148, autoHeight: true, widget: true, open: true,
+  C.wm.define({ id: 'media', title: 'Media Player', icon: '<span class="mini">' + I.media + '</span>', w: 300, h: 148, autoHeight: true, widget: true,
     pos: function (vw, vh, s) { return { x: vw - s.w - 16, y: vh - s.h - 12 }; }, build: C.widgets.buildMedia });
-  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 272, autoHeight: true, open: !S.welcomed,
+  C.wm.define({ id: 'help', title: 'Instructions', icon: '<span class="mini">' + I.info + '</span>', w: 460, h: 272, autoHeight: true, open: !S.welcomed, onDismiss: openDesktop,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2, y: Math.max(8, (vh - s.h) / 2) }; }, build: C.info.buildHelp });
   C.wm.define({ id: 'credits', title: 'Credits', icon: '<span class="mini">' + I.credits + '</span>', w: 460, h: 468,
     pos: function (vw, vh, s) { return { x: (vw - s.w) / 2 + 30, y: Math.max(8, (vh - s.h) / 2 + 20) }; }, build: C.info.buildCredits });

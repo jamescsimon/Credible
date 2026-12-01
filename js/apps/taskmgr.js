@@ -92,7 +92,7 @@
       '</div>' + (C.puzzle.stats && C.puzzle.stats.completed ? '<div class="muted small">Curves and percentages are rough estimates from the averages.</div>' : '') +
       '<div class="tm-lower">' +
       box('Correct ' + (P.answers.length > 1 ? 'categories (any one counts)' : 'category'), '<div><b>' + cats.join(', ') + '</b></div>') +
-      box('Credibility rating', rating ? '<div><b>' + rating + ' / 5</b> ' + meter + (last && last.r ? ' <div class="muted small">You rated it ' + last.r + ' / 5</div>' : '') + '</div>'
+      box('Credibility rating', rating ? '<div><b>' + rating + ' / 5</b> ' + meter + (last && last.r ? '' : '') + '</div>'
         : '<div class="muted">This question has no rating.</div>') +
       box('Score', table, 'tm-score') +
       box('Share your score!', '<pre class="tm-share">' + esc(C.game.shareText()) + '</pre><button type="button" class="xp-btn" data-act="copy">' + (copied ? 'Copied!' : 'Copy result') + '</button>') +

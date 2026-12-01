@@ -29,6 +29,8 @@ Most news sites refuse to appear inside an iframe (`X-Frame-Options` / `frame-an
   On localhost the game uses `localProxyUrl` (`node proxy/server.js`); anywhere else it uses `proxyUrl`. With neither reachable it loads pages directly and blocked sites stay blank (that is what a Pages copy shows until the Worker is set up).
 
 ## How it plays
+On a first visit only the **Instructions** window is open. Minimizing or closing it opens the Internet Browser, Control Panel, Alarm Clock and Media Player.
+
 1. **Internet Browser**: the article is open. Read it, click links inside it, open **☰** for *History*, type a web address, or type words to search the web (the search opens in a real tab and the query is logged).
 2. **Control Panel**: pick one of 8 categories **and** set the credibility slider (1-5), then press **Submit answer**. Both are part of the answer. Three guesses. **The right category ends the puzzle**, whatever the rating; the rating on the final guess is scored by how far off it is. A wrong category is ruled out. No hint about the rating is given.
 3. A question can have **more than one correct category**; any of them is right. The results list them all.
@@ -98,13 +100,36 @@ The columns from `score` onward are the score and what went into it: `score` = `
 - Visit trends: group rows by `puzzle_date`, `first_visit` or `last_visit`; `visits` counts return visits to a puzzle.
 - After editing or deleting `users` rows by hand, use the sheet's **Credible > Recalculate averages** menu.
 
+## Research results (the `analytics` tab)
+Calculated by the script after each play and by **Credible > Recalculate averages**. It is created if missing; if you made it yourself, it needs a header row containing `players_started` with the disorder names in column A below it.
+
+**Which disorders are harder?** One row per disorder, pooling every play of the questions that list it, so each question counts in proportion to the players who tried it. A question listing two disorders counts under both. The `players_*` columns count plays: one player answering two such questions counts twice. Columns shared with the `questions` tab mean the same here. Added:
+
+| Column | Meaning |
+|---|---|
+| `questions` | questions in the sheet listing this disorder |
+| `players_failed`, `failed_rate` | used all guesses without finding it; the rate is out of finished plays |
+| `players_unfinished`, `unfinished_rate` | started but never finished; the rate is out of started plays |
+
+**Do people get better with practice?** Each finished score is paired with the number of puzzles that player had finished before it, ordered by `first_visit` (not `puzzle_date`, since the calendar allows any order). `predicted score = at_first_puzzle + points_per_extra_puzzle × puzzles finished before`.
+
+| Comparison | What it does |
+|---|---|
+| All finished scores | one line through every score. Players who keep playing may simply be stronger |
+| Same player over time | compares each player only with themselves (players with two or more scores) |
+| Same player over time, compared with others on the same question | the same, using score minus the average of other players on that question, so harder questions don't look like getting worse. Its `at_first_puzzle` is points above or below others |
+
+`low_95` to `high_95` is the 95% range for `points_per_extra_puzzle`. The verdict is *positive* or *negative* only when the whole range is on one side of zero; with very few scores it says *not enough data*. In **All finished scores** each score is treated as independent, so its range is narrower than it should be. Below the comparisons is the average score at each number of earlier puzzles. Columns A-J under the second title are rewritten every time, so keep notes elsewhere.
+
+Read the results with care: a disorder with only one or two questions reflects those articles as much as the disorder, and none of this shows that playing *causes* the change.
+
 Only `http(s)` addresses are used. Unknown category names stop the game with a message listing the valid ones.
 
 ### Connecting the Google Sheet
 1. Make a sheet with one tab named `questions` and import `data/questions.csv`.
 2. Extensions > Apps Script, paste `sheets/Code.gs`, Deploy > New deployment > Web app (execute as you, access: Anyone). Put the `/exec` URL in `sheetUrl` in `data/config.js`.
 
-That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*, then reload the sheet and run **Credible > Recalculate averages** to add any new columns.
+That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*, then reload the sheet and run **Credible > Recalculate averages** to add any new columns and fill the `analytics` tab.
 
 ### How the bell curve is made
 The game receives only the question's averages, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (time: 45% of the average, at least 10 s; score: 180 points). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99% ("scored higher than" is `Φ(...)`). It says so on the screen.
