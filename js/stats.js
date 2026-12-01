@@ -28,7 +28,8 @@
   function performance() {
     var S = C.state.get(), key = C.game.pageKey, article = key(P.source), pages = {};
     ((S.browser && S.browser.log) || []).forEach(function (h) { if (h.k === 'visit' && key(h.v) !== article) pages[key(h.v)] = 1; });
-    var score = C.game.score();
+    var score = C.game.score(), over = C.game.isOver(), last = S.guesses[S.guesses.length - 1];
+    var done = function (v) { return over ? v : ''; };      // the score is only settled once the puzzle is over
     return {
       outcome: S.status === 'playing' ? 'unfinished' : S.status,
       guess_count: S.guesses.length,
@@ -41,7 +42,11 @@
       pages_viewed: Object.keys(pages).length,
       clues_found: score.found,
       searches: S.searches || 0,
-      score: C.game.isOver() ? score.total : ''
+      // the score and what went into it (see config.scoring)
+      score: done(score.total), score_start: done(score.start), score_tries: done(score.tries), score_rating: done(score.rating),
+      score_clues: done(score.clues), score_time: done(score.time),
+      final_rating: done(last && last.r ? last.r : ''), rating_off: done(score.off === null ? '' : score.off),
+      clue_total: score.clueTotal
     };
   }
 

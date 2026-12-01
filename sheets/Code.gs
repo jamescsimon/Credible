@@ -21,9 +21,12 @@ var USERS = 'users';
 var MAX_GUESSES = 3;          // keep in step with data/config.js
 var MAX_SECONDS = 6 * 3600;   // ignore absurd times (a tab left open overnight)
 var USER_COLUMNS = ['player_id', 'puzzle_date', 'source', 'outcome', 'guess_count', 'guess_log', 'first_guess_sec', 'play_time_sec',
-  'visits', 'pages_viewed', 'clues_found', 'searches', 'first_visit', 'last_visit', 'score'];
+  'visits', 'pages_viewed', 'clues_found', 'searches', 'first_visit', 'last_visit',
+  // finished players only: score = start + tries + rating + clues + time, kept between 0 and 1000
+  'score', 'score_start', 'score_tries', 'score_rating', 'score_clues', 'score_time', 'final_rating', 'rating_off', 'clue_total'];
 var QUESTION_STATS = ['players_completed', 'players_solved', 'avg_guesses', 'avg_time_sec',
-  'players_started', 'first_try_solved', 'avg_first_guess_sec', 'avg_visits', 'avg_pages_viewed', 'avg_clues_found', 'avg_searches', 'avg_score'];
+  'players_started', 'first_try_solved', 'avg_first_guess_sec', 'avg_visits', 'avg_pages_viewed', 'avg_clues_found', 'avg_searches',
+  'avg_score', 'avg_score_tries', 'avg_score_rating', 'avg_score_clues', 'avg_score_time', 'avg_rating_off'];
 
 function doGet(e) {
   try {
@@ -71,12 +74,13 @@ function doPost(e) {
   }
 }
 
-/** Adds a "Credible" menu, for after editing or deleting rows in the users tab by hand. */
+/** Adds a "Credible" menu, for after updating this script or editing or deleting rows in the users tab by hand. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Credible').addItem('Recalculate averages', 'recalculateAll').addToUi();
 }
 function recalculateAll() {
   var questions = sheet_(TAB, false), users = sheet_(USERS, true);
+  columns_(users, users.getDataRange().getValues()[0], USER_COLUMNS);   // show new columns without waiting for a player
   var v = questions.getDataRange().getValues(), iSrc = idx_(v[0], isSource_);
   for (var r = 1; r < v.length; r++) { var s = String(v[r][iSrc]).trim(); if (s) updateQuestion_(questions, users, s); }
 }
@@ -92,6 +96,12 @@ function clean_(d) {
   var stamp = function (v) { v = String(v || ''); return /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) ? v : new Date().toISOString(); };
   var guesses = num(d.guess_count, MAX_GUESSES);
   if (outcome !== 'unfinished' && !guesses) return null;
+  // score parts stay blank until finished (and for older copies of the game), so averages only count real values
+  var part = function (v, min, max) {
+    if (outcome === 'unfinished' || v === '' || v === null || v === undefined) return '';
+    var n = Math.round(Number(v));
+    return isFinite(n) ? Math.max(min, Math.min(max, n)) : '';
+  };
   return {
     player_id: id, puzzle_date: date, source: source, outcome: outcome, guess_count: guesses,
     guess_log: String(d.guess_log || '').slice(0, 500),
@@ -99,8 +109,10 @@ function clean_(d) {
     play_time_sec: num(d.play_time_sec, MAX_SECONDS), visits: Math.max(1, num(d.visits, 10000)),
     pages_viewed: num(d.pages_viewed, 500), clues_found: num(d.clues_found, 100), searches: num(d.searches, 500),
     first_visit: stamp(d.first_visit), last_visit: stamp(d.last_visit),
-    // blank until finished (and for older copies of the game), so averages only count real scores
-    score: outcome === 'unfinished' || d.score === '' || d.score === undefined ? '' : num(d.score, 1000)
+    score: part(d.score, 0, 1000), score_start: part(d.score_start, 0, 1000), score_tries: part(d.score_tries, -1000, 1000),
+    score_rating: part(d.score_rating, -1000, 1000), score_clues: part(d.score_clues, 0, 1000), score_time: part(d.score_time, -100000, 0),
+    final_rating: part(d.final_rating, 1, 5), rating_off: part(d.rating_off, 0, 4),
+    clue_total: d.clue_total === undefined ? '' : num(d.clue_total, 100)
   };
 }
 
@@ -121,6 +133,7 @@ function saveUser_(sh, rec) {
     // a finished attempt is never replaced; an older or restarted one only counts as another visit
     write = finished || stale ? ['visits', 'last_visit'] : USER_COLUMNS.filter(function (n) { return n !== 'first_visit'; });
   } else row = v.length;
+  if (row >= sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 100);   // a new tab only has 1000 rows
   write.forEach(function (n) { set_(sh, row, col(n), safe_(rec[n])); });
 }
 
@@ -144,7 +157,9 @@ function updateQuestion_(questions, users, source) {
     first_try_solved: solved.filter(function (r) { return Number(r[uh.indexOf('guess_count')]) === 1; }).length,
     avg_first_guess_sec: avg(mine, 'first_guess_sec', ''), avg_visits: avg(mine, 'visits', ''),
     avg_pages_viewed: avg(mine, 'pages_viewed', ''), avg_clues_found: avg(mine, 'clues_found', ''), avg_searches: avg(mine, 'searches', ''),
-    avg_score: avg(done, 'score', '')
+    // finished players with a recorded score
+    avg_score: avg(done, 'score', ''), avg_score_tries: avg(done, 'score_tries', ''), avg_score_rating: avg(done, 'score_rating', ''),
+    avg_score_clues: avg(done, 'score_clues', ''), avg_score_time: avg(done, 'score_time', ''), avg_rating_off: avg(done, 'rating_off', '')
   };
   var head = columns_(questions, questions.getDataRange().getValues()[0], QUESTION_STATS);
   QUESTION_STATS.forEach(function (n) { set_(questions, row, head.indexOf(n), stats[n]); });
@@ -167,7 +182,11 @@ function sheet_(name, create) {
 function columns_(sh, headRow, names) {
   var head = lower_(headRow);
   while (head.length && head[head.length - 1] === '') head.pop();
-  names.forEach(function (n) { if (head.indexOf(n) < 0) { sh.getRange(1, head.length + 1).setValue(n); head.push(n); } });
+  names.forEach(function (n) {
+    if (head.indexOf(n) >= 0) return;
+    if (head.length >= sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());   // writing past the grid is an error
+    sh.getRange(1, head.length + 1).setValue(n); head.push(n);
+  });
   return head;
 }
 /** The questions tab as text: {head, rows}. Dates become YYYY-MM-DD. */

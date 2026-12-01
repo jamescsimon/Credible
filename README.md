@@ -76,12 +76,20 @@ One sheet tab named `questions` (the example is `data/questions.csv`). Columns a
 | `avg_clues_found` | average `Supporting Clue` pages opened |
 | `avg_searches` | average web searches |
 | `avg_score` | average score, finished players with a recorded score |
+| `avg_score_tries` | average points for the try it was solved on (or running out) |
+| `avg_score_rating` | average points for the final credibility rating |
+| `avg_score_clues` | average points for clue pages |
+| `avg_score_time` | average time penalty (zero or negative) |
+| `avg_rating_off` | average distance between the final rating and `Credibility (1-5)` |
 
-Don't edit the statistics columns: they are calculated from the `users` tab.
+Don't edit the statistics columns: they are calculated from the `users` tab. Because each score is kept between 0 and 1000, the average parts may not add up exactly to `avg_score`.
 
 ## Play data (the `users` tab)
 Created by the script, one row per player per puzzle:
-`player_id, puzzle_date, source, outcome, guess_count, guess_log, first_guess_sec, play_time_sec, visits, pages_viewed, clues_found, searches, first_visit, last_visit, score`.
+`player_id, puzzle_date, source, outcome, guess_count, guess_log, first_guess_sec, play_time_sec, visits, pages_viewed, clues_found, searches, first_visit, last_visit, score, score_start, score_tries, score_rating, score_clues, score_time, final_rating, rating_off, clue_total`.
+
+The columns from `score` onward are the score and what went into it: `score` = `score_start` + `score_tries` + `score_rating` + `score_clues` + `score_time`, kept between 0 and 1000 (see *Scoring*). The inputs are `guess_count` and `outcome` (tries), `final_rating` and `rating_off` (rating), `clues_found` of `clue_total` (clues) and `play_time_sec` (time). Score columns stay blank until the puzzle is finished (`clue_total` is always filled in), and rows finished before these columns existed stay blank.
+
 
 - `player_id` is a random ID kept in the browser's `localStorage`: it identifies a browser, not a person. Search words and visited addresses are never sent.
 - A row is updated as the player progresses (start, each guess, finish, leaving the tab, and about once a minute). Only the first finished attempt counts, even after *Reset demo*.
@@ -96,7 +104,7 @@ Only `http(s)` addresses are used. Unknown category names stop the game with a m
 1. Make a sheet with one tab named `questions` and import `data/questions.csv`.
 2. Extensions > Apps Script, paste `sheets/Code.gs`, Deploy > New deployment > Web app (execute as you, access: Anyone). Put the `/exec` URL in `sheetUrl` in `data/config.js`.
 
-That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*.
+That one URL serves today's question (only that day's row is ever sent, plus the list of playable dates for the calendar, so other answers and the `users` tab aren't exposed) and receives play data. If you already deployed an earlier script, paste the new one and use *Deploy > Manage deployments > edit > New version*, then reload the sheet and run **Credible > Recalculate averages** to add any new columns.
 
 ### How the bell curve is made
 The game receives only the question's averages, not every player's score, so the curves are **estimates**: a normal (Gaussian) distribution centred on the average, with an assumed spread (time: 45% of the average, at least 10 s; score: 180 points). "Faster than N% of players" is `1 − Φ((you − average) / spread)` using the normal CDF, clamped to 1-99% ("scored higher than" is `Φ(...)`). It says so on the screen.
