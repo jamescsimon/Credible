@@ -75,6 +75,13 @@
         var first = dated.map(function (x) { return x._d; }).sort()[0], err = new Error('No question is playable on ' + date + ' yet. The first one unlocks on ' + first + '.');
         err.firstDate = first; throw err;
       }
+      // Past the last date the questions start over (the sheet script does the same). The copy takes the day being played, so
+      // a repeat is its own puzzle with its own saved progress.
+      var byDate = dated.slice().sort(function (a, b) { return a._d < b._d ? -1 : 1; }), last = byDate[byDate.length - 1]._d;
+      if (date > last) {
+        r = byDate[(dayNumber(date) - dayNumber(last) - 1) % byDate.length].slice();
+        r._d = date;
+      }
     } else {
       // no dates: one question per day, in order, starting on config.startDate and then repeating
       var n = rows.length, i = (dayNumber(date) - dayNumber(cfg.startDate || date)) % n;

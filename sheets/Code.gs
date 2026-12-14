@@ -16,6 +16,8 @@
  * doGet  ?date=YYYY-MM-DD&start=YYYY-MM-DD -> {table: [header, that day's row], dates: [every playable date]}. Other days'
  *        answers and the users tab are never sent. A "Date Playable" column makes a question playable from that date: the
  *        row dated that day (else the latest earlier one) is used, and a day before the first date returns {error, firstDate}.
+ *        After the last date the questions loop: the day after it gets the first question, then the second, and so on. No rows are
+ *        added to the sheet, so statistics stay with the one row per question. Add a row with a later date to end the looping early.
  *        Without a date column, questions are used one per day in row order starting on `start`, then repeat.
  * doPost one player's record for one puzzle -> adds or updates that player's row, then recalculates the question's averages
  *        and the analytics tab.
@@ -61,6 +63,14 @@ function doGet(e) {
       dates = dated.map(function (r) { return r[iDate]; });
       row = dated.filter(function (r) { return r[iDate] === date; })[0] || dated.filter(function (r) { return r[iDate] <= date; }).pop();
       if (!row) return reply_({ error: 'no question is playable yet', firstDate: dated[0][iDate] });
+      // Past the last date the questions start over from the first, one a day. The copy is dated with the day being played, so
+      // a repeat counts as a new puzzle (its own saved progress and play record) instead of looking like the first time.
+      var last = dated[dated.length - 1][iDate];
+      if (date > last) {
+        var k = dayNumber_(date) - dayNumber_(last) - 1;
+        row = dated[k % dated.length].slice();
+        row[iDate] = date;
+      }
     } else {
       var n = rows.length, i = (dayNumber_(date) - dayNumber_(start)) % n;
       row = rows[(i + n) % n];
